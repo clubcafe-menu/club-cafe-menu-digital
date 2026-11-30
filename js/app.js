@@ -242,8 +242,11 @@ function closeDetail(restoreFocus = true) {
   ccSetBackgroundInert(false);
   document.body.style.overflow = '';
   if (restoreFocus) {
-    const target = ccReturnFocus?.isConnected ? ccReturnFocus : search;
-    target.focus({ preventScroll: true });
+    // On rend le focus à l'élément d'origine, mais JAMAIS à la barre de recherche (elle s'ouvrait toute seule
+    // quand l'élément d'origine avait disparu, par ex. après retrait d'un favori).
+    const t = ccReturnFocus;
+    if (t && t.isConnected && t !== search && !t.closest('.search, #ccSearchSuggestions')) t.focus({ preventScroll: true });
+    else if (m.contains(document.activeElement) || document.activeElement === search) document.activeElement.blur();
   } else if (m.contains(document.activeElement)) document.activeElement.blur();
   m.inert = true;
   m.setAttribute('aria-hidden', 'true');
