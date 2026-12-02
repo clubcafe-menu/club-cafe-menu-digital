@@ -5073,20 +5073,30 @@ body,
   }
 }
 
-/* Barre de filtre : centrée, sans compteur visible, et sans anneau de focus qui déborde sur les catégories au-dessus. */
+/* Barre de filtre : icône toujours collée à gauche de la barre, marges minimes (6 px) de chaque côté de l'écran,
+   flèche décalée du bord, et pas d'anneau de focus qui déborde sur les catégories au-dessus. */
 .home .cc-sticky-controls .cc-tools {
   position: relative;
-  justify-content: center;
+  box-sizing: border-box;
+  justify-content: flex-start;
+  gap: 6px;
+  padding-inline: 6px;
 }
 .home .cc-sticky-controls .cc-tools::before {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  margin-top: -10px;
+  position: static;
+  margin: 0;
 }
 .home .cc-sticky-controls .cc-tools select {
-  flex: 0 0 auto;
-  width: min(324px, calc(100% - 96px));
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 42px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23792039' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 18px center;
+  background-size: 14px;
 }
 .home .cc-sticky-controls .cc-tools select:focus-visible {
   outline: 2px solid #792039;
