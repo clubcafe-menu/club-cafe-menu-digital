@@ -1,7 +1,7 @@
 // Club Café — service worker
 // Règle simple : le réseau d'abord (le client voit toujours la dernière version),
 // le cache seulement si la connexion est coupée. Aucun fichier à lister à la main.
-const CACHE = "club-cafe-v28";
+const CACHE = "club-cafe-v29";
 
 // Fichiers préchargés à l'installation (facultatif : tout fichier visité est mis en cache automatiquement).
 const ASSETS = ["./", "./index.html", "./css/style.css", "./js/app.js", "./js/allergens.js", "./css/allergens.css", "./js/snapshot.js", "./js/data.js", "./js/install.js", "./js/sheet.js", "./manifest.webmanifest", "./favicon.ico", "./images/logo.png", "./images/icon-512.png", "./images/apple-touch-icon.png", "./images/icon-192.png"];
@@ -30,17 +30,20 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     try {
-      // Images : cache d'abord (affichage immédiat), mise à jour en arrière-plan.
+      // Images : réseau d'abord (une image remplacée apparaît dès la visite suivante), copie en cache si le réseau est lent (3 s) ou coupé.
       if (req.destination === 'image') {
         const cached = await caches.match(req, { ignoreSearch: true });
-        const refresh = fetch(url.href, { credentials: 'same-origin' }).then(res => {
+        const fresh = fetch(url.href, { credentials: 'same-origin' }).then(res => {
           if (res.ok && res.type === 'basic') {
             const copy = res.clone();
             event.waitUntil(caches.open(CACHE).then(cache => cache.put(req, copy)));
+            return res;
           }
+          if (cached) return cached;
           return res;
-        }).catch(() => cached || Response.error());
-        return cached || refresh;
+        });
+        if (!cached) return fresh;
+        return Promise.race([fresh, new Promise(resolve => setTimeout(() => resolve(cached), 3000))]).catch(() => cached);
       }
       // 'no-cache' : vérifie auprès du serveur à chaque fois (pas d'ancien fichier gardé par le navigateur).
       const response = await fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' });

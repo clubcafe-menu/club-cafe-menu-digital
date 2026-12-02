@@ -57,9 +57,14 @@ const slug = v => {
   const s = text(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
   return /^[a-z0-9_-]{1,40}$/.test(s) ? s : '';
 };
+  // Les liens d'images de ce dépôt écrits sous la forme github.com/…/blob/main/images/X?raw=true (ou raw.githubusercontent.com)
+  // sont convertis en chemin relatif images/X : même origine que le site, donc plus rapide, sans limite de débit GitHub
+  // et sans ancienne copie gardée par le CDN de raw.githubusercontent.com.
+  const GH_IMG = /^https:\/\/(?:github\.com\/clubcafe-menu\/club-cafe-menu-digital\/(?:blob|raw)\/[^/]+|raw\.githubusercontent\.com\/clubcafe-menu\/club-cafe-menu-digital\/[^/]+)\/(images\/[^?#]+)(?:[?#].*)?$/i;
 function cleanUrl(v) {
   const u = text(v);
   if (!u || /["'<>`\\\s]/.test(u)) return '';
+  const gh = GH_IMG.exec(u); if (gh) return gh[1];
   return /^(https?:\/\/|images\/|\.\/images\/|data:image\/(png|jpe?g|webp|gif|svg\+xml)[;,])/i.test(u) ? u : '';
 }
 
