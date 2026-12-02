@@ -5072,3 +5072,35 @@ body,
     font-size: 18px;
   }
 }
+
+/* Barre de filtre : centrée, sans compteur visible, et sans anneau de focus qui déborde sur les catégories au-dessus. */
+.home .cc-sticky-controls .cc-tools {
+  position: relative;
+  justify-content: center;
+}
+.home .cc-sticky-controls .cc-tools::before {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  margin-top: -10px;
+}
+.home .cc-sticky-controls .cc-tools select {
+  flex: 0 0 auto;
+  width: min(324px, calc(100% - 96px));
+}
+.home .cc-sticky-controls .cc-tools select:focus-visible {
+  outline: 2px solid #792039;
+  outline-offset: -4px;
+}
+/* le compteur reste lu par les lecteurs d'écran (aria-live) mais n'est plus affiché */
+.cc-filter-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
