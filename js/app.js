@@ -535,6 +535,13 @@ showItem(current);
         }),
     );
   };
+  function openAllergens() {
+    openPage(back + '<h1 class="club-page-title">Allergènes</h1><p class="club-page-note">Consultez les informations de notre carte.</p>', ab);
+    // Ajouter le contenu sans recréer le bouton Retour déjà lié.
+    const mount = document.createElement('div'); page.append(mount); ccMountAllergens(mount);
+  }
+  document.getElementById('ccAllergenEntry').onclick = openAllergens;
+  page.addEventListener('click', e => { if (e.target.closest('[data-cc-allergens]')) openAllergens(); });
   // Lien « Laisser un avis Google » : à remplir avec le lien d'avis du café (voir explications). Vide = la carte n'apparaît pas.
   const ccReviewUrl = 'https://search.google.com/local/writereview?placeid=ChIJpZXcB0f15kcReG6Zc9onsis';
   const ccReviewCard = /^https:\/\//.test(ccReviewUrl)
@@ -543,7 +550,7 @@ showItem(current);
   ab.onclick = () =>
     openPage(
       back +
-        `<h1 class="club-page-title">Infos pratiques</h1><p class="club-page-note">Votre café Club Café</p><div class="club-info">${ccReviewCard}<a class="cc-gbtn cc-igbtn" href="https://www.instagram.com/clubcafefr/" target="_blank" rel="noopener noreferrer" aria-label="Suivez-nous sur Instagram, @clubcafefr"><span class="cc-igbtn-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6" fill="#fff"/></svg></span><span class="cc-gbtn-txt"><small>Suivez-nous sur Instagram</small><strong>@clubcafefr</strong></span><svg class="cc-gbtn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a><article><h3>Horaires d’ouverture</h3><ul class="club-hours"><li><span>Lundi – Samedi</span><b>08h30 – 20h00</b></li><li><span>Dimanche</span><b>09h30 – 19h00</b></li></ul></article><article><h3>Adresse</h3><p>Rue de la Croix des Maheux<br>95000 Cergy</p><a class="club-maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Club%20Caf%C3%A9%20Cergy&amp;query_place_id=ChIJpZXcB0f15kcReG6Zc9onsis" target="_blank" rel="noopener noreferrer">Ouvrir dans Google Maps <span aria-hidden="true">→</span></a></article><article><h3>Allergènes</h3><p>Pour toute allergie ou intolérance, demandez les informations à notre équipe avant de consommer.</p></article><article><h3>Notre carte digitale</h3><p>Photos illustratives. Disponibilité et tarifs à confirmer en café. Aucun achat ni commande en ligne.</p></article></div>`,
+        `<h1 class="club-page-title">Infos pratiques</h1><p class="club-page-note">Votre café Club Café</p><div class="club-info">${ccReviewCard}<a class="cc-gbtn cc-igbtn" href="https://www.instagram.com/clubcafefr/" target="_blank" rel="noopener noreferrer" aria-label="Suivez-nous sur Instagram, @clubcafefr"><span class="cc-igbtn-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6" fill="#fff"/></svg></span><span class="cc-gbtn-txt"><small>Suivez-nous sur Instagram</small><strong>@clubcafefr</strong></span><svg class="cc-gbtn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a><article><h3>Horaires d’ouverture</h3><ul class="club-hours"><li><span>Lundi – Samedi</span><b>08h30 – 20h00</b></li><li><span>Dimanche</span><b>09h30 – 19h00</b></li></ul></article><article><h3>Adresse</h3><p>Rue de la Croix des Maheux<br>95000 Cergy</p><a class="club-maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Club%20Caf%C3%A9%20Cergy&amp;query_place_id=ChIJpZXcB0f15kcReG6Zc9onsis" target="_blank" rel="noopener noreferrer">Ouvrir dans Google Maps <span aria-hidden="true">→</span></a></article><article><h3>Allergènes</h3><p>Pour toute allergie ou intolérance, demandez les informations à notre équipe avant de consommer.</p><button type="button" class="cc-al-entry" data-cc-allergens>Consulter le tableau des allergènes →</button></article><article><h3>Notre carte digitale</h3><p>Photos illustratives. Disponibilité et tarifs à confirmer en café. Aucun achat ni commande en ligne.</p></article></div>`,
       ab,
     );
   document.addEventListener('keydown', (e) => {
@@ -553,12 +560,7 @@ showItem(current);
 })();
 
 const ccAll = [...menuItems, ...items, ...offers];
-ccDetailSteps.push((html) =>
-  html.replace(
-    '<p class="footerline">',
-    `<section class="cc-extra"><h3>Allergènes</h3><p>Informations non vérifiées pour ce produit. Demandez la fiche officielle des allergènes et des traces éventuelles à notre équipe avant de consommer.</p></section><p class="footerline">`,
-  ),
-);
+ccDetailSteps.push((html, p) => html.replace('<p class="footerline">', ccAllergenDetail(p) + '<p class="footerline">'));
 showItem(current);
 
 ccDetailSteps.push((html, p) => {
