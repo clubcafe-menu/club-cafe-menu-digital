@@ -162,6 +162,12 @@ document.getElementById('ccSubcats')?.addEventListener('click', (e) => {
   renderProducts();
   const bar = e.currentTarget;
   bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+  // la liste des produits est plus bas que le bouton : on descend en douceur jusqu'à son début (sous la barre collante des catégories)
+  const sticky = document.querySelector('.cc-sticky-controls');
+  const offset = (sticky ? sticky.offsetHeight + (parseFloat(getComputedStyle(sticky).top) || 0) : 0) + 12;
+  const top = window.scrollY + products.getBoundingClientRect().top - offset;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
 });
 function renderProducts() {
   let q = ccNormalize(search.value);
