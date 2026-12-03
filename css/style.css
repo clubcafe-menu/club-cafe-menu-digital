@@ -5157,7 +5157,8 @@ body,
 @media (hover: hover) {
   .sub-tab:not(.active):hover { background: rgba(120, 28, 57, 0.06); }
 }
-.sub-tab:focus-visible { outline: 2px solid #c69a55; outline-offset: -2px; }
+.sub-tab:focus-visible { outline: 2px solid #792039; outline-offset: -2px; }
+.sub-tab.active:focus-visible { outline-color: #fff4e5; }
 @media (max-width: 480px) {
   .subcategories { gap: 2px; padding: 4px; }
   .sub-tab { padding: 9px 10px; font-size: 11px; }
