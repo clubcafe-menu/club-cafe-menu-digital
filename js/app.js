@@ -66,14 +66,14 @@ function ccNormalize(v) {
 /* Sous-catégories (Desserts, Salé) : classement d'après le nom du produit, aucune colonne supplémentaire nécessaire. */
 const ccSubDefs = {
   desserts: [
-    ['all', 'Tous'],
     ['muffins', 'Muffins'],
     ['gaufres', 'Gaufres'],
     ['premium', 'Pâtisseries Premium'],
-    ['autres', 'Autres'],
+    ['donuts', 'Donuts'],
+    ['cookies', 'Cookies'],
+    ['verrines', 'Verrines'],
   ],
   sales: [
-    ['all', 'Tous'],
     ['sandwichs', 'Sandwichs'],
     ['salades', 'Salades'],
     ['repas', 'Repas'],
@@ -84,6 +84,9 @@ function ccSubOf(p) {
   if (p.cat === 'desserts') {
     if (/^muffin/.test(n)) return 'muffins';
     if (/^gaufre/.test(n)) return 'gaufres';
+    if (/verrine/.test(n + ' ' + ccNormalize(p.desc))) return 'verrines'; // le mot « Verrine » est dans le nom OU la description
+    if (/donut/.test(n)) return 'donuts';
+    if (/cookie/.test(n)) return 'cookies';
     if (/(brownie|cinnamon|profiterole|carrot|fudge|cheesecake|flan|tiramisu|cake)/.test(n)) return 'premium';
     return 'autres';
   }
@@ -122,7 +125,8 @@ function ccRenderSubs(show) {
 document.getElementById('ccSubcats')?.addEventListener('click', (e) => {
   const b = e.target.closest('.sub-tab');
   if (!b) return;
-  ccSub = b.dataset.sub;
+  // Pas de bouton « Tous » : un second toucher sur le bouton actif le désactive et ré-affiche toute la section
+  ccSub = ccSub === b.dataset.sub ? 'all' : b.dataset.sub;
   renderProducts();
   const bar = e.currentTarget;
   bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
