@@ -175,6 +175,10 @@ function ccFastTap(el, fn) {
   el.addEventListener('pointercancel', () => {
     down = false;
   });
+  // Empêche les événements souris/click « de compatibilité » d'atterrir sur l'élément qui apparaît sous le bouton une fois l'écran fermé
+  el.addEventListener('touchend', (e) => {
+    if (Date.now() - ccLastFastTap < 500 && e.cancelable) e.preventDefault();
+  });
   el.addEventListener('pointerup', (e) => {
     if (!down) return;
     down = false;
@@ -188,6 +192,21 @@ function ccFastTap(el, fn) {
     fn();
   });
 }
+// Le « click » synthétique qui suit un toucher rapide tombait sur l'élément situé SOUS le bouton qui vient de disparaître
+// (ex. la loupe de recherche sous « Retour à la carte ») et ouvrait le clavier : on l'annule en phase de capture.
+let ccLastPointerDown = 0;
+document.addEventListener('pointerdown', () => (ccLastPointerDown = Date.now()), true);
+document.addEventListener(
+  'click',
+  (e) => {
+    // seulement si aucun NOUVEAU toucher n'a commencé depuis le toucher rapide (sinon c'est un vrai clic)
+    if (Date.now() - ccLastFastTap < 500 && ccLastPointerDown <= ccLastFastTap && e.isTrusted && !e.target.closest('[data-back], .club-page-back')) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  },
+  true,
+);
 const ccShell = document.querySelector('.shell');
 // Pendant l'ouverture d'une fiche produit, tout le fond est inerte SAUF la barre de navigation du bas (elle reste cliquable).
 function ccSetBackgroundInert(value) {
@@ -471,7 +490,9 @@ showItem(current);
   function top() {
     window.scrollTo({ top: 0, behavior: motion() });
   }
+  let subFromInfo = false; // « Allergènes » ouvert depuis « Infos » : le retour revient à « Infos » (une seule étape)
   function closePage() {
+    subFromInfo = false;
     home.classList.remove('nav-page-open');
     page.innerHTML = '';
     active(hb);
@@ -482,6 +503,7 @@ showItem(current);
     active(btn);
     top();
     ccFastTap(page.querySelector('.club-page-back'), () => {
+      if (subFromInfo && window.ccSubBack) return window.ccSubBack();
       closePage();
       top();
     });
@@ -504,6 +526,7 @@ showItem(current);
     setTimeout(toStart, 120);
     setTimeout(toStart, 400);
   };
+  window.ccOpenCategories = () => mb.onclick();
   mb.onclick = () => {
     openPage(
       back +
@@ -524,6 +547,7 @@ showItem(current);
           selected = b.dataset.category;
           search.value = '';
           search.closest('.search').classList.remove('has-query');
+          window.ccPageToCat = true; // l'entrée d'historique de la page « Catégories » devient « catégorie choisie »
           closePage();
           renderChips();
           renderProducts();
@@ -536,9 +560,12 @@ showItem(current);
     );
   };
   function openAllergens() {
+    const fromInfo = home.classList.contains('nav-page-open') && !!page.querySelector('.club-info');
+    if (fromInfo && window.ccPushSub) window.ccPushSub();
     openPage(back + '<h1 class="club-page-title">Allergènes</h1><p class="club-page-note">Consultez les informations de notre carte.</p>', ab);
     // Ajouter le contenu sans recréer le bouton Retour déjà lié.
     const mount = document.createElement('div'); page.append(mount); ccMountAllergens(mount);
+    subFromInfo = fromInfo;
   }
   document.getElementById('ccAllergenEntry').onclick = openAllergens;
   page.addEventListener('click', e => { if (e.target.closest('[data-cc-allergens]')) openAllergens(); });
@@ -547,12 +574,16 @@ showItem(current);
   const ccReviewCard = /^https:\/\//.test(ccReviewUrl)
     ? `<a class="cc-gbtn" href="${ccReviewUrl}" target="_blank" rel="noopener noreferrer" aria-label="Donnez votre avis sur Google"><img class="cc-gbtn-logo" src="images/logo.png" alt="Club Café" width="885" height="328"><span class="cc-gbtn-sep" aria-hidden="true"></span><svg class="cc-gbtn-g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span class="cc-gbtn-txt"><small>Donnez votre avis sur</small><strong>Google</strong><span class="cc-gbtn-stars" aria-hidden="true">★★★★★</span></span><svg class="cc-gbtn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>`
     : '';
-  ab.onclick = () =>
+  const openInfo = () => {
+    subFromInfo = false;
     openPage(
       back +
         `<h1 class="club-page-title">Infos pratiques</h1><p class="club-page-note">Votre café Club Café</p><div class="club-info">${ccReviewCard}<a class="cc-gbtn cc-igbtn" href="https://www.instagram.com/clubcafefr/" target="_blank" rel="noopener noreferrer" aria-label="Suivez-nous sur Instagram, @clubcafefr"><span class="cc-igbtn-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6" fill="#fff"/></svg></span><span class="cc-gbtn-txt"><small>Suivez-nous sur Instagram</small><strong>@clubcafefr</strong></span><svg class="cc-gbtn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a><article><h3>Horaires d’ouverture</h3><ul class="club-hours"><li><span>Lundi – Samedi</span><b>08h30 – 20h00</b></li><li><span>Dimanche</span><b>09h30 – 19h00</b></li></ul></article><article><h3>Adresse</h3><p>Rue de la Croix des Maheux<br>95000 Cergy</p><a class="club-maplink" href="https://www.google.com/maps/search/?api=1&amp;query=Club%20Caf%C3%A9%20Cergy&amp;query_place_id=ChIJpZXcB0f15kcReG6Zc9onsis" target="_blank" rel="noopener noreferrer">Ouvrir dans Google Maps <span aria-hidden="true">→</span></a></article><article><h3>Allergènes</h3><p>Pour toute allergie ou intolérance, demandez les informations à notre équipe avant de consommer.</p><button type="button" class="cc-al-entry" data-cc-allergens>Consulter le tableau des allergènes →</button></article><article><h3>Notre carte digitale</h3><p>Photos illustratives. Disponibilité et tarifs à confirmer en café. Aucun achat ni commande en ligne.</p></article></div>`,
       ab,
     );
+  };
+  ab.onclick = openInfo;
+  window.ccReopenInfo = openInfo;
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && home.classList.contains('nav-page-open')) closePage();
   });
@@ -914,6 +945,18 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     skipTimer = setTimeout(() => (skip = 0), 500);
     history.go(-n);
   };
+  // Sous-étape « Allergènes » depuis « Infos » : une entrée d'historique de plus, pour revenir à « Infos »
+  window.ccPushSub = () => {
+    stack.push('sub');
+    history.pushState({ cc: 'sub' }, '');
+  };
+  window.ccSubBack = () => {
+    if (stack[stack.length - 1] === 'sub') {
+      stack.pop();
+      goBack(1);
+    }
+    window.ccReopenInfo();
+  };
   const baseShow = showItem;
   showItem = function (p, open) {
     if (open && ccMobileQuery.matches && md.classList.contains('open') && p && current && current.id !== p.id) {
@@ -927,17 +970,37 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     detail: () => md.classList.contains('open'),
     page: () => home.classList.contains('nav-page-open'),
     dialog: () => ccDialog.open,
+    shop: () => !!document.querySelector('dialog.cc-shop-dialog[open]'),
+    fav: () => ccOnlyFav && !home.classList.contains('nav-page-open'),
   };
   const shut = {
     detail: () => closeDetail(),
     page: () => document.querySelector('.club-page-back')?.click(),
     dialog: () => ccDialog.close(),
+    shop: () => document.querySelector('dialog.cc-shop-dialog[open]')?.close(),
+    fav: () => {
+      if (ccOnlyFav) ccFavBtn.click();
+    },
   };
-  const was = { detail: false, page: false, dialog: false };
+  const was = { detail: false, page: false, dialog: false, shop: false, fav: false };
   function sync(type) {
     const now = is[type]();
     if (now === was[type]) return;
     was[type] = now;
+    if (now && type === 'page' && window.ccNoPushPage) {
+      window.ccNoPushPage = false; // réouverture par « retour » : pas de nouvelle entrée
+      return;
+    }
+    if (!now && type === 'page' && window.ccPageToCat) {
+      window.ccPageToCat = false;
+      const j = stack.lastIndexOf('page');
+      if (j >= 0) stack[j] = 'cat';
+      else {
+        stack.push('cat');
+        history.pushState({ cc: 'cat' }, '');
+      }
+      return;
+    }
     if (now) {
       stack.push(type);
       history.pushState({ cc: type }, '');
@@ -955,6 +1018,13 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   new MutationObserver(() => sync('page')).observe(home, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(() => sync('dialog')).observe(ccDialog, { attributes: true, attributeFilter: ['open'] });
   ccDialog.addEventListener('close', () => sync('dialog'));
+  new MutationObserver(() => sync('fav')).observe(ccFavBtn, { attributes: true, attributeFilter: ['aria-pressed'] });
+  new MutationObserver(() => sync('fav')).observe(home, { attributes: true, attributeFilter: ['class'] });
+  // Boîte « Boutique » : créée plus loin, on la branche sur le même historique
+  window.ccWatchShopDialog = (dlg) => {
+    new MutationObserver(() => sync('shop')).observe(dlg, { attributes: true, attributeFilter: ['open'] });
+    dlg.addEventListener('close', () => sync('shop'));
+  };
   // Bouton « retour » de la fiche : agit tout de suite, l'historique est resynchronisé ensuite
   window.ccBack = () => {
     if (!is.detail()) return;
@@ -976,6 +1046,16 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     if (type === 'nav') {
       const prev = trail.pop();
       if (prev) baseShow(prev, true);
+      return;
+    }
+    if (type === 'sub') {
+      window.ccReopenInfo();
+      return;
+    }
+    if (type === 'cat') {
+      // retour depuis la liste d'une catégorie choisie : on revient à la page « Catégories » (sans nouvelle entrée)
+      if (!is.page()) window.ccNoPushPage = true;
+      window.ccOpenCategories();
       return;
     }
     popping = true;
@@ -1025,6 +1105,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   dialog.className = 'cc-shop-dialog';
   dialog.setAttribute('aria-label', 'Détails de la boutique');
   document.body.append(dialog);
+  if (window.ccWatchShopDialog) window.ccWatchShopDialog(dialog);
   function draw() {
     shop.innerHTML = `<header class="cc-shop-head"><small>L’UNIVERS CLUB CAFÉ</small><h2>La Boutique</h2><p>Prolongez l’expérience Club Café chez vous.</p><div class="cc-shop-indicators" role="group" aria-label="Pages de la boutique"></div></header><div class="cc-shop-track">${goods.map((g, i) => `<button type="button" class="cc-shop-card" data-shop="${i}"><img src="${g.img}" alt="${g.fr}"><span class="cc-shop-copy"><strong>${g.fr}</strong><small>${g.desc}</small><span class="cc-shop-price">${g.price}<i aria-hidden="true">↗</i></span></span></button>`).join('')}</div><p class="cc-shop-note">Illustrations et prix provisoires</p>`;
     const track = shop.querySelector('.cc-shop-track'),
