@@ -21,9 +21,21 @@ function ccAllergenData(p) {
   return {verified, expired: dateState === 'expired', a:a.filter(k=>valid.has(k)), t:t.filter(k=>valid.has(k))};
 }
 function ccAllergenDetail(p) {
-  const d=ccAllergenData(p);
-  const labels = keys => ccAllergens.filter(x=>keys.includes(x[0])).map(x=>`<span class="cc-al-chip">${x[2]} ${x[1]}</span>`).join(' ');
-  return `<section class="cc-extra cc-al-detail"><h3>Allergènes</h3>${d.verified ? `<p><strong>Contient :</strong></p><div>${labels(d.a)||'Aucun déclaré'}</div><p><strong>Traces possibles :</strong></p><div>${labels(d.t)||'Aucune déclarée'}</div><p>Fiche vérifiée le ${p.allergens_updated}.</p>` : `<p><strong>À vérifier</strong> — ${d.expired ? 'dernière vérification trop ancienne.' : 'fiche non confirmée.'}</p>`}<p>Les recettes, options et contaminations croisées peuvent modifier ces informations. Consultez notre équipe avant de consommer.</p></section>`;
+  const d = ccAllergenData(p);
+  const labels = (keys, type) => ccAllergens.filter(x => keys.includes(x[0])).map(x => `
+    <span class="cc-al-chip cc-al-chip--${type}">${x[2] ? `<span class="cc-al-emoji" aria-hidden="true">${x[2]}</span>` : ''}<span>${x[1]}</span></span>`).join('');
+  return `<section class="cc-extra cc-al-detail">
+    <div class="cc-al-header"><h3>Allergènes</h3><span class="cc-al-info" aria-hidden="true">ⓘ</span></div>
+    ${d.verified ? `
+      <div class="cc-al-group"><h4>Contient</h4><div class="cc-al-chips">${labels(d.a, 'contains') || '<span class="cc-al-empty">Aucun déclaré</span>'}</div></div>
+      <div class="cc-al-separator"></div>
+      <div class="cc-al-group cc-al-traces"><h4>Traces possibles</h4><div class="cc-al-chips">${labels(d.t, 'trace') || '<span class="cc-al-empty">Aucune déclarée</span>'}</div></div>
+      <p class="cc-al-date">Fiche vérifiée le ${p.allergens_updated}.</p>
+    ` : `<div class="cc-al-unverified"><span aria-hidden="true">⚠️</span><div><strong>Informations à vérifier</strong><p>${d.expired ? 'Dernière vérification trop ancienne.' : 'Fiche non confirmée.'}</p></div></div>`}
+    <div class="cc-al-separator"></div>
+    <button type="button" class="cc-al-table-link" data-cc-allergens><span aria-hidden="true">▦</span><span>Voir le tableau des allergènes</span><span class="cc-al-arrow" aria-hidden="true">›</span></button>
+    <p class="cc-al-notice">Les recettes, options et contaminations croisées peuvent modifier ces informations. Consultez notre équipe avant de consommer.</p>
+  </section>`;
 }
 function ccMountAllergens(root) {
   const selected = new Set();
