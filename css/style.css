@@ -5114,3 +5114,51 @@ body,
   white-space: nowrap;
   border: 0;
 }
+
+/* Sous-catégories (Desserts, Salé) */
+.subcategories {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px;
+  margin: 14px 0 18px;
+  background: #f8eddf;
+  border: 1px solid #c69a55;
+  border-radius: 50px;
+  box-shadow: 0 4px 10px rgba(110, 30, 50, 0.07);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.subcategories[hidden] { display: none; }
+.subcategories::-webkit-scrollbar { display: none; }
+.sub-tab {
+  flex: 1 0 auto;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 50px;
+  color: #781c39;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.sub-tab.active {
+  background: linear-gradient(135deg, #8b173b, #70152f);
+  color: #fff4e5;
+  box-shadow: 0 2px 6px rgba(112, 21, 47, 0.15);
+}
+@media (hover: hover) {
+  .sub-tab:not(.active):hover { background: rgba(120, 28, 57, 0.06); }
+}
+.sub-tab:focus-visible { outline: 2px solid #c69a55; outline-offset: -2px; }
+@media (max-width: 480px) {
+  .subcategories { gap: 2px; padding: 4px; }
+  .sub-tab { padding: 9px 10px; font-size: 11px; }
+}
