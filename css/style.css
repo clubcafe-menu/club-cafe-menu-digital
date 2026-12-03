@@ -5081,6 +5081,9 @@ body,
   justify-content: flex-start;
   gap: 6px;
   padding-inline: 6px;
+  /* espaces égaux (12 px) : catégories → barre « Tous » → bouton Allergènes ; la rangée des catégories ne bouge pas */
+  margin-top: 6px;
+  margin-bottom: 1px;
 }
 .home .cc-sticky-controls .cc-tools::before {
   position: static;
