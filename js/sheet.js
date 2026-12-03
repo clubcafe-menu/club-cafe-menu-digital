@@ -97,6 +97,7 @@
         img: cleanUrl(r.img),
         extra: text(r.extra)
       };
+      p.sub = text(r.sub);   // colonne « sub » : sous-catégorie (nom du bouton), ex. Muffins
       p.allergens = text(r.allergens);
       p.traces = text(r.traces);
       p.allergens_verified = isTrue(r.allergens_verified);
