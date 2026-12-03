@@ -63,7 +63,10 @@ function ccNormalize(v) {
     .toLowerCase()
     .trim();
 }
-/* Sous-catégories (Desserts, Salé) : classement d'après le nom du produit, aucune colonne supplémentaire nécessaire. */
+/* Sous-catégories (Desserts, Salé).
+   1) Si la colonne « sub » de la feuille Produits est remplie, les boutons viennent d'elle (nom du bouton = contenu de la cellule,
+      ordre = ordre d'apparition dans la feuille). Un produit sans « sub » va dans un bouton « Autres » qui n'apparaît que si besoin.
+   2) Tant que la colonne est vide, on utilise les règles ci-dessous (classement d'après le nom). */
 const ccSubDefs = {
   desserts: [
     ['muffins', 'Muffins'],
@@ -79,7 +82,8 @@ const ccSubDefs = {
     ['repas', 'Repas'],
   ],
 };
-function ccSubOf(p) {
+const ccSubKey = (label) => ccNormalize(label).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function ccSubByName(p) {
   const n = ccNormalize(p.name);
   if (p.cat === 'desserts') {
     if (/^muffin/.test(n)) return 'muffins';
@@ -97,21 +101,44 @@ function ccSubOf(p) {
   }
   return 'all';
 }
-let ccSub = 'all',
+function ccSubUsesSheet(cat) {
+  return items.some((p) => p.cat === cat && p.sub);
+}
+function ccSubOf(p) {
+  if (ccSubUsesSheet(p.cat)) return p.sub ? ccSubKey(p.sub) : 'autres';
+  return ccSubByName(p);
+}
+function ccSubTabs(cat) {
+  if (!ccSubUsesSheet(cat)) return ccSubDefs[cat] || [];
+  const tabs = [],
+    seen = new Set();
+  let other = false;
+  items.forEach((p) => {
+    if (p.cat !== cat) return;
+    if (!p.sub) other = true;
+    else if (!seen.has(ccSubKey(p.sub))) {
+      seen.add(ccSubKey(p.sub));
+      tabs.push([ccSubKey(p.sub), p.sub]);
+    }
+  });
+  if (other) tabs.push(['autres', 'Autres']);
+  return tabs;
+}
+let ccSub = '',
   ccSubFor = '';
-function ccRenderSubs(show) {
+function ccRenderSubs(show, tabs) {
   const bar = document.getElementById('ccSubcats');
   if (!bar) return;
-  const defs = ccSubDefs[selected];
-  if (!show || !defs) {
+  if (!show || !tabs.length) {
     bar.hidden = true;
     return;
   }
-  if (bar.dataset.for !== selected) {
-    bar.dataset.for = selected;
+  const sig = selected + '|' + tabs.map((t) => t.join(':')).join('|');
+  if (bar.dataset.sig !== sig) {
+    bar.dataset.sig = sig;
     bar.setAttribute('aria-label', 'Sous-catégories : ' + (cats.find((c) => c.id === selected)?.name || ''));
-    bar.innerHTML = defs
-      .map(([id, label]) => `<button type="button" class="sub-tab" data-sub="${id}" aria-pressed="false">${safe(label)}</button>`)
+    bar.innerHTML = tabs
+      .map(([id, label]) => `<button type="button" class="sub-tab" data-sub="${safe(id)}" aria-pressed="false">${safe(label)}</button>`)
       .join('');
     bar.scrollLeft = 0;
   }
@@ -125,25 +152,25 @@ function ccRenderSubs(show) {
 document.getElementById('ccSubcats')?.addEventListener('click', (e) => {
   const b = e.target.closest('.sub-tab');
   if (!b) return;
-  // Pas de bouton « Tous » : un second toucher sur le bouton actif le désactive et ré-affiche toute la section
-  ccSub = ccSub === b.dataset.sub ? 'all' : b.dataset.sub;
+  ccSub = b.dataset.sub;
   renderProducts();
   const bar = e.currentTarget;
   bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
 });
 function renderProducts() {
   let q = ccNormalize(search.value);
-  if (ccSubFor !== selected) {
+  const ccTabs = ccSubTabs(selected);
+  if (ccSubFor !== selected || !ccTabs.some((t) => t[0] === ccSub)) {
     ccSubFor = selected;
-    ccSub = 'all'; // changement de section : retour à « Tous »
+    ccSub = ccTabs.length ? ccTabs[0][0] : ''; // changement de section : le premier bouton est sélectionné
   }
   let source =
     selected === 'menus' ? menuItems : selected === 'offres' ? offers : items.filter((p) => p.cat === selected);
-  if (ccSubDefs[selected] && ccSub !== 'all') source = source.filter((p) => ccSubOf(p) === ccSub);
+  if (ccTabs.length) source = source.filter((p) => ccSubOf(p) === ccSub);
   let globalFilter = window.ccReady && window.ccFilterMatch && ccFilter !== 'all';
   let matches = (p) => !q || q.split(/\s+/).every((w) => ccNormalize(p.name + ' ' + p.desc).includes(w));
   let grouped = !!q || globalFilter;
-  ccRenderSubs(!grouped && !(window.ccReady && ccOnlyFav));
+  ccRenderSubs(!grouped && !(window.ccReady && ccOnlyFav), ccTabs);
   let list = (
     grouped ? [...menuItems, ...items, ...offers].filter((p) => !globalFilter || window.ccFilterMatch(p)) : source
   ).filter(matches);
