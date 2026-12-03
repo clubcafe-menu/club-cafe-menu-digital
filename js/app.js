@@ -977,27 +977,32 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   }
   // Chrome/Android ignore les entrées d'historique ajoutées SANS geste de l'utilisateur (le retour les saute) :
   // on ajoute donc l'entrée « garde » au premier toucher/clic/touche, pas au chargement.
+  const GUARDS = 8; // plusieurs entrées d'un coup (pendant le geste) : Chrome saute celles ajoutées plus tard sans geste
   let guardReady = !!(history.state && history.state.cc === 'home');
+  let depth = guardReady ? 1 : 0; // nombre d'entrées « garde » sous (et y compris) la position actuelle
+  const pushGuards = (n) => {
+    for (let i = 0; i < n; i++) history.pushState({ cc: 'home' }, '');
+  };
   const armGuard = () => {
-    if (guardReady) return;
+    if (guardReady || stack.length) return; // un écran est déjà ouvert : on attend un moment sans écran
     guardReady = true;
-    removeEventListener('pointerup', armGuard, true);
-    removeEventListener('touchend', armGuard, true);
-    removeEventListener('click', armGuard, true);
-    removeEventListener('keydown', armGuard, true);
-    if (stack.length) return; // un écran est déjà ouvert : ses entrées existent déjà
+    ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => removeEventListener(t, armGuard, true));
     history.replaceState({ cc: 'base' }, '');
-    history.pushState({ cc: 'home' }, '');
+    pushGuards(GUARDS);
+    depth = GUARDS;
   };
   if (!guardReady) {
     if (navigator.userActivation && navigator.userActivation.hasBeenActive) armGuard();
-    else ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => addEventListener(t, armGuard, true));
+    ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => addEventListener(t, armGuard, true));
   }
-  // Filet de sécurité : si l'entrée « garde » a disparu (ex. sautée par le navigateur), on la remet au prochain toucher
+  // Au toucher suivant (geste valide), on remplit de nouveau les entrées « garde » consommées
   addEventListener(
     'pointerup',
     () => {
-      if (guardReady && !stack.length && history.state && history.state.cc === 'base') history.pushState({ cc: 'home' }, '');
+      if (guardReady && !stack.length && depth < GUARDS && history.state && history.state.cc === 'home') {
+        pushGuards(GUARDS - depth);
+        depth = GUARDS;
+      }
     },
     true,
   );
@@ -1087,9 +1092,9 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     }
     const type = stack.pop();
     if (!type) {
+      if (depth > 0) depth--; // on vient de consommer une entrée « garde »
       // Une page restée ouverte sans entrée d'historique (ex. « Catégories » rouverte) : on la ferme d'abord
       if (is.page() || is.detail()) {
-        history.pushState({ cc: 'home' }, '');
         if (is.detail()) shut.detail();
         else shut.page();
         return;
@@ -1098,7 +1103,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
       if (exitArmed) {
         exitArmed = false;
         clearTimeout(exitTimer);
-        history.back();
+        history.go(-(depth + 1)); // jusqu'avant la 1re entrée : on quitte vraiment
         try {
           window.close();
         } catch (e) {}
@@ -1106,7 +1111,6 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
       }
       exitArmed = true;
       showExitToast();
-      history.pushState({ cc: 'home' }, '');
       clearTimeout(exitTimer);
       exitTimer = setTimeout(() => (exitArmed = false), 2200);
       return;
