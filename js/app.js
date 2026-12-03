@@ -63,13 +63,83 @@ function ccNormalize(v) {
     .toLowerCase()
     .trim();
 }
+/* Sous-catégories (Desserts, Salé) : classement d'après le nom du produit, aucune colonne supplémentaire nécessaire. */
+const ccSubDefs = {
+  desserts: [
+    ['all', 'Tous'],
+    ['muffins', 'Muffins'],
+    ['gaufres', 'Gaufres'],
+    ['premium', 'Pâtisseries Premium'],
+    ['autres', 'Autres'],
+  ],
+  sales: [
+    ['all', 'Tous'],
+    ['sandwichs', 'Sandwichs'],
+    ['salades', 'Salades'],
+    ['repas', 'Repas'],
+  ],
+};
+function ccSubOf(p) {
+  const n = ccNormalize(p.name);
+  if (p.cat === 'desserts') {
+    if (/^muffin/.test(n)) return 'muffins';
+    if (/^gaufre/.test(n)) return 'gaufres';
+    if (/(brownie|cinnamon|profiterole|carrot|fudge|cheesecake|flan|tiramisu|cake)/.test(n)) return 'premium';
+    return 'autres';
+  }
+  if (p.cat === 'sales') {
+    if (/^(sandwich|wrap|tortilla|toaste|panini|baguette|croque|bagel)/.test(n)) return 'sandwichs';
+    if (/^salade/.test(n)) return 'salades';
+    return 'repas';
+  }
+  return 'all';
+}
+let ccSub = 'all',
+  ccSubFor = '';
+function ccRenderSubs(show) {
+  const bar = document.getElementById('ccSubcats');
+  if (!bar) return;
+  const defs = ccSubDefs[selected];
+  if (!show || !defs) {
+    bar.hidden = true;
+    return;
+  }
+  if (bar.dataset.for !== selected) {
+    bar.dataset.for = selected;
+    bar.setAttribute('aria-label', 'Sous-catégories : ' + (cats.find((c) => c.id === selected)?.name || ''));
+    bar.innerHTML = defs
+      .map(([id, label]) => `<button type="button" class="sub-tab" data-sub="${id}" aria-pressed="false">${safe(label)}</button>`)
+      .join('');
+    bar.scrollLeft = 0;
+  }
+  bar.querySelectorAll('.sub-tab').forEach((b) => {
+    const on = b.dataset.sub === ccSub;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  bar.hidden = false;
+}
+document.getElementById('ccSubcats')?.addEventListener('click', (e) => {
+  const b = e.target.closest('.sub-tab');
+  if (!b) return;
+  ccSub = b.dataset.sub;
+  renderProducts();
+  const bar = e.currentTarget;
+  bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+});
 function renderProducts() {
   let q = ccNormalize(search.value);
+  if (ccSubFor !== selected) {
+    ccSubFor = selected;
+    ccSub = 'all'; // changement de section : retour à « Tous »
+  }
   let source =
     selected === 'menus' ? menuItems : selected === 'offres' ? offers : items.filter((p) => p.cat === selected);
+  if (ccSubDefs[selected] && ccSub !== 'all') source = source.filter((p) => ccSubOf(p) === ccSub);
   let globalFilter = window.ccReady && window.ccFilterMatch && ccFilter !== 'all';
   let matches = (p) => !q || q.split(/\s+/).every((w) => ccNormalize(p.name + ' ' + p.desc).includes(w));
   let grouped = !!q || globalFilter;
+  ccRenderSubs(!grouped && !(window.ccReady && ccOnlyFav));
   let list = (
     grouped ? [...menuItems, ...items, ...offers].filter((p) => !globalFilter || window.ccFilterMatch(p)) : source
   ).filter(matches);
