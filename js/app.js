@@ -975,10 +975,32 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => (toastEl.style.opacity = '0'), 2000);
   }
-  if (!(history.state && history.state.cc === 'home')) {
+  // Chrome/Android ignore les entrées d'historique ajoutées SANS geste de l'utilisateur (le retour les saute) :
+  // on ajoute donc l'entrée « garde » au premier toucher/clic/touche, pas au chargement.
+  let guardReady = !!(history.state && history.state.cc === 'home');
+  const armGuard = () => {
+    if (guardReady) return;
+    guardReady = true;
+    removeEventListener('pointerup', armGuard, true);
+    removeEventListener('touchend', armGuard, true);
+    removeEventListener('click', armGuard, true);
+    removeEventListener('keydown', armGuard, true);
+    if (stack.length) return; // un écran est déjà ouvert : ses entrées existent déjà
     history.replaceState({ cc: 'base' }, '');
     history.pushState({ cc: 'home' }, '');
+  };
+  if (!guardReady) {
+    if (navigator.userActivation && navigator.userActivation.hasBeenActive) armGuard();
+    else ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => addEventListener(t, armGuard, true));
   }
+  // Filet de sécurité : si l'entrée « garde » a disparu (ex. sautée par le navigateur), on la remet au prochain toucher
+  addEventListener(
+    'pointerup',
+    () => {
+      if (guardReady && !stack.length && history.state && history.state.cc === 'base') history.pushState({ cc: 'home' }, '');
+    },
+    true,
+  );
   const baseShow = showItem;
   showItem = function (p, open) {
     if (open && ccMobileQuery.matches && md.classList.contains('open') && p && current && current.id !== p.id) {
