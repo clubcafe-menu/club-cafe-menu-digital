@@ -109,7 +109,13 @@ function ccSubOf(p) {
   return ccSubByName(p);
 }
 function ccSubTabs(cat) {
-  if (!ccSubUsesSheet(cat)) return ccSubDefs[cat] || [];
+  if (!ccSubUsesSheet(cat)) {
+    // mode « règles par nom » : on n'affiche que les boutons qui contiennent des produits, et un bouton « Autres »
+    // apparaît si un produit ne correspond à aucune règle (sinon ce produit ne serait visible nulle part)
+    const defs = (ccSubDefs[cat] || []).filter(([k]) => items.some((p) => p.cat === cat && ccSubByName(p) === k));
+    if (defs.length && items.some((p) => p.cat === cat && ccSubByName(p) === 'autres')) defs.push(['autres', 'Autres']);
+    return defs;
+  }
   const tabs = [],
     seen = new Set();
   let other = false;
