@@ -682,6 +682,21 @@ showItem(current);
   }
   document.getElementById('ccAllergenEntry').onclick = openAllergens;
   page.addEventListener('click', e => { if (e.target.closest('[data-cc-allergens]')) openAllergens(); });
+  // Bouton « Voir le tableau des allergènes » dans la fiche produit : on ferme la fiche, puis on ouvre le tableau
+  // une fois l'historique du bouton « retour » resynchronisé (sinon l'ouverture de la page et la fermeture de la fiche se marchent dessus).
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#mobileDetail [data-cc-allergens], #desktopDetail [data-cc-allergens]')) return;
+    closeDetail(false);
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      removeEventListener('popstate', go);
+      setTimeout(openAllergens, 0);
+    };
+    addEventListener('popstate', go);
+    setTimeout(go, 250);
+  });
   // Lien « Laisser un avis Google » : à remplir avec le lien d'avis du café (voir explications). Vide = la carte n'apparaît pas.
   const ccReviewUrl = 'https://search.google.com/local/writereview?placeid=ChIJpZXcB0f15kcReG6Zc9onsis';
   const ccReviewCard = /^https:\/\//.test(ccReviewUrl)
