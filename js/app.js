@@ -957,6 +957,28 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     }
     window.ccReopenInfo();
   };
+  // « Appuyez de nouveau sur Retour pour quitter » : une entrée d'historique « garde » sous l'accueil
+  let exitArmed = false,
+    exitTimer = 0,
+    toastEl = null,
+    toastTimer = 0;
+  function showExitToast() {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.setAttribute('role', 'status');
+      toastEl.textContent = 'Appuyez à nouveau sur Retour pour quitter';
+      toastEl.style.cssText =
+        'position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99999;background:rgba(40,28,20,.92);color:#fff;padding:11px 18px;border-radius:999px;font:600 14px/1.2 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none;max-width:88vw;text-align:center;transition:opacity .2s';
+      document.body.append(toastEl);
+    }
+    toastEl.style.opacity = '1';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toastEl.style.opacity = '0'), 2000);
+  }
+  if (!(history.state && history.state.cc === 'home')) {
+    history.replaceState({ cc: 'base' }, '');
+    history.pushState({ cc: 'home' }, '');
+  }
   const baseShow = showItem;
   showItem = function (p, open) {
     if (open && ccMobileQuery.matches && md.classList.contains('open') && p && current && current.id !== p.id) {
@@ -1042,7 +1064,31 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
       return;
     }
     const type = stack.pop();
-    if (!type) return;
+    if (!type) {
+      // Une page restée ouverte sans entrée d'historique (ex. « Catégories » rouverte) : on la ferme d'abord
+      if (is.page() || is.detail()) {
+        history.pushState({ cc: 'home' }, '');
+        if (is.detail()) shut.detail();
+        else shut.page();
+        return;
+      }
+      // Accueil : 1er retour = message, 2e retour rapproché = on quitte la page
+      if (exitArmed) {
+        exitArmed = false;
+        clearTimeout(exitTimer);
+        history.back();
+        try {
+          window.close();
+        } catch (e) {}
+        return;
+      }
+      exitArmed = true;
+      showExitToast();
+      history.pushState({ cc: 'home' }, '');
+      clearTimeout(exitTimer);
+      exitTimer = setTimeout(() => (exitArmed = false), 2200);
+      return;
+    }
     if (type === 'nav') {
       const prev = trail.pop();
       if (prev) baseShow(prev, true);
