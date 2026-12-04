@@ -84,7 +84,9 @@ const ccSubDefs = {
     ['iced-ube', 'Iced Ube Latte'],
     ['smoothies', 'Smoothies'],
     ['frappe', 'Boissons Frappé'],
+    ['milkshake', 'Milkshake'],
     ['froides', 'Boissons froides'],
+    ['cafes-glaces', 'Cafés glacés'],
     ['freshers', 'Freshers'],
   ],
   sales: [
@@ -116,8 +118,10 @@ function ccSubByName(p) {
     if (/^iced ube/.test(n)) return 'iced-ube';
     if (/^freshers/.test(ccNormalize(p.desc))) return 'freshers';
     if (/smoothie/.test(nd)) return 'smoothies';
-    if (/(frapp|milkshake)/.test(n)) return 'frappe';
-    return 'froides'; // jus, matcha glacé, chocolat glacé, cafés glacés…
+    if (/^milkshake/.test(n)) return 'milkshake';
+    if (/frapp/.test(n)) return 'frappe';
+    if (/(macchiato|americano|espresso|cafe|latte|cappuccino|cortado)/.test(n) && /(glace|iced)/.test(n)) return 'cafes-glaces';
+    return 'froides'; // jus, matcha glacé, chocolat glacé…
   }
   if (p.cat === 'sales') {
     if (/^(sandwich|wrap|tortilla|toaste|panini|baguette|croque|bagel)/.test(n)) return 'sandwichs';
