@@ -54,3 +54,21 @@
 .cc-alf-note-reset{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:12px;background:#792b40;color:#fff4e5;font:inherit;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cc-alf :focus-visible,.cc-alf-live :focus-visible,.cc-al-entry:focus-visible{outline:2px solid #792b40;outline-offset:2px}
 .cc-alf-chip[aria-pressed="true"]:focus-visible,.cc-alf-go:focus-visible,.cc-alf-note-reset:focus-visible{outline-color:#fff4e5;outline-offset:-4px}
+
+/* Liste repliée « Fiche à vérifier » + note sous « À découvrir » */
+.cc-alf-unknown{margin:14px 0 0;border:1px solid #d8c4ac;border-radius:12px;background:#f8eddf;color:#792b40;overflow:hidden}
+.cc-alf-unknown>summary{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 14px;font-size:14px;font-weight:700;cursor:pointer;list-style:none}
+.cc-alf-unknown>summary::-webkit-details-marker{display:none}
+.cc-alf-unknown>summary::after{content:"▾";font-size:14px}
+.cc-alf-unknown[open]>summary::after{content:"▴"}
+.cc-alf-unk-hint{margin:0;padding:0 14px 10px;font-size:12px;line-height:1.5;color:#806448}
+.cc-alf-unk-list{display:flex;flex-direction:column;border-top:1px solid #e3d2bc}
+.cc-alf-unk-item{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:58px;padding:8px 12px;border:0;border-bottom:1px solid #eadcc9;background:transparent;color:#792b40;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cc-alf-unk-item:last-child{border-bottom:0}
+.cc-alf-unk-item img,.cc-alf-unk-noimg{flex:none;width:40px;height:40px;border-radius:8px;object-fit:cover;background:#ead9c2}
+.cc-alf-unk-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cc-alf-unk-txt strong{font-size:14px;line-height:1.25}
+.cc-alf-unk-txt small{font-size:12px;color:#806448}
+.cc-alf-badge{flex:none;padding:3px 8px;border:1px dashed #b89459;border-radius:999px;background:#fffaf4;color:#7a5a22;font-size:11px;font-weight:700}
+.cc-alf-unknown :focus-visible{outline:2px solid #792b40;outline-offset:-3px}
+.cc-alf-feat-note{margin:8px 0 0;font-size:12px;line-height:1.5;color:#806448}
