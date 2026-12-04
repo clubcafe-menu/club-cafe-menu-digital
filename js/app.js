@@ -130,6 +130,14 @@ function ccSubTabs(cat) {
   if (other) tabs.push(['autres', 'Autres']);
   return tabs;
 }
+// descend en douceur jusqu'au début de la liste des produits (sous la barre collante des catégories)
+function ccScrollToList() {
+  const sticky = document.querySelector('.cc-sticky-controls');
+  const offset = (sticky ? sticky.offsetHeight + (parseFloat(getComputedStyle(sticky).top) || 0) : 0) + 12;
+  const top = window.scrollY + products.getBoundingClientRect().top - offset;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
+}
 let ccSub = '',
   ccSubFor = '';
 function ccRenderSubs(show, tabs) {
@@ -162,13 +170,9 @@ document.getElementById('ccSubcats')?.addEventListener('click', (e) => {
   renderProducts();
   const bar = e.currentTarget;
   bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
-  // la liste des produits est plus bas que le bouton : on descend en douceur jusqu'à son début (sous la barre collante des catégories)
-  const sticky = document.querySelector('.cc-sticky-controls');
-  const offset = (sticky ? sticky.offsetHeight + (parseFloat(getComputedStyle(sticky).top) || 0) : 0) + 12;
-  const top = window.scrollY + products.getBoundingClientRect().top - offset;
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
+  ccScrollToList();
 });
+const ccAlOn = () => typeof ccAlIsActive === 'function' && ccAlIsActive();
 function renderProducts() {
   let q = ccNormalize(search.value);
   const ccTabs = ccSubTabs(selected);
@@ -186,6 +190,13 @@ function renderProducts() {
   let list = (
     grouped ? [...menuItems, ...items, ...offers].filter((p) => !globalFilter || window.ccFilterMatch(p)) : source
   ).filter(matches);
+  // filtre « allergènes à éviter » : s'applique à la liste affichée (catégorie, recherche ou filtre global)
+  let ccAlHidden = 0;
+  if (ccAlOn()) {
+    const before = list.length;
+    list = list.filter(ccAlPass);
+    ccAlHidden = before - list.length;
+  }
   document.getElementById('listTitle').textContent =
     selected === 'menus' ? 'Les menus' : cats.find((c) => c.id === selected).name;
   document.querySelector('.eyebrow').textContent =
@@ -229,9 +240,13 @@ function renderProducts() {
     ? grouped
       ? ccGroups(list)
       : ccCards(list)
-    : '<p class="empty cc-empty">Aucun produit trouvé. Essayez une autre recherche.</p>';
+    : ccAlOn()
+      ? '<p class="empty cc-empty">Aucun produit confirmé sans ces allergènes dans cette vue. Les fiches « à vérifier » sont masquées : demandez conseil à notre équipe.</p>'
+      : '<p class="empty cc-empty">Aucun produit trouvé. Essayez une autre recherche.</p>';
   products.classList.toggle('cc-grouped', !!grouped);
   ccBindCards(products);
+  if (typeof ccAlSetNote === 'function') ccAlSetNote(ccAlHidden);
+  if (window.ccAlSync) window.ccAlSync();
 }
 function ccBindCards(root) {
   root.querySelectorAll('.product').forEach(
@@ -450,6 +465,15 @@ document.addEventListener('keydown', (e) => {
 renderChips();
 renderProducts();
 showItem(current);
+if (typeof ccAlMountFilter === 'function')
+  ccAlMountFilter({
+    onChange: () => {
+      renderProducts();
+      if (window.ccRenderFeatured) window.ccRenderFeatured();
+    },
+    toList: ccScrollToList,
+    openTable: () => window.ccOpenAllergens && window.ccOpenAllergens(),
+  });
 
 /* Lightweight visual effects: no cart, ordering or tracking. */
 (() => {
@@ -547,6 +571,7 @@ showItem(current);
         picks = (pref.length >= 4 ? pref : pool).slice(0, 6);
       }
     }
+    if (ccAlOn()) picks = picks.filter(ccAlPass);
     box.innerHTML = '';
     const sec = box.closest('.featured-collection');
     if (sec) sec.hidden = !picks.length;
@@ -680,7 +705,7 @@ showItem(current);
     const mount = document.createElement('div'); page.append(mount); ccMountAllergens(mount);
     subFromInfo = fromInfo;
   }
-  document.getElementById('ccAllergenEntry').onclick = openAllergens;
+  window.ccOpenAllergens = openAllergens; // le bouton de l'accueil ouvre maintenant le filtre ; le tableau reste accessible depuis le filtre, la fiche produit et « Infos »
   page.addEventListener('click', e => { if (e.target.closest('[data-cc-allergens]')) openAllergens(); });
   // Bouton « Voir le tableau des allergènes » dans la fiche produit : on ferme la fiche, puis on ouvre le tableau
   // une fois l'historique du bouton « retour » resynchronisé (sinon l'ouverture de la page et la fermeture de la fiche se marchent dessus).
