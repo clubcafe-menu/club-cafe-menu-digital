@@ -76,6 +76,17 @@ const ccSubDefs = {
     ['cookies', 'Cookies'],
     ['verrines', 'Verrines'],
   ],
+  chaus: [
+    ['avec-cafe', 'Avec café'],
+    ['sans-cafe', 'Sans café'],
+  ],
+  gourmands: [
+    ['iced-ube', 'Iced Ube Latte'],
+    ['smoothies', 'Smoothies'],
+    ['frappe', 'Boissons Frappé'],
+    ['froides', 'Boissons froides'],
+    ['freshers', 'Freshers'],
+  ],
   sales: [
     ['sandwichs', 'Sandwichs'],
     ['salades', 'Salades'],
@@ -93,6 +104,20 @@ function ccSubByName(p) {
     if (/cookie/.test(n)) return 'cookies';
     if (/(brownie|cinnamon|profiterole|carrot|fudge|cheesecake|flan|tiramisu|cake)/.test(n)) return 'premium';
     return 'autres';
+  }
+  if (p.cat === 'chaus') {
+    // boissons chaudes : sans café d'abord (« matcha latte » et « ube latte » contiennent « latte »)
+    if (/^(chocolat|matcha|ube|thes?\b|infusion)/.test(n)) return 'sans-cafe';
+    if (/(espresso|decafeine|cortado|doppio|americano|cafe|latte|cappuccino|macchiato|mocha|ristretto|lungo)/.test(n)) return 'avec-cafe';
+    return 'autres';
+  }
+  if (p.cat === 'gourmands') {
+    const nd = n + ' ' + ccNormalize(p.desc);
+    if (/^iced ube/.test(n)) return 'iced-ube';
+    if (/^freshers/.test(ccNormalize(p.desc))) return 'freshers';
+    if (/smoothie/.test(nd)) return 'smoothies';
+    if (/(frapp|milkshake)/.test(n)) return 'frappe';
+    return 'froides'; // jus, matcha glacé, chocolat glacé, cafés glacés…
   }
   if (p.cat === 'sales') {
     if (/^(sandwich|wrap|tortilla|toaste|panini|baguette|croque|bagel)/.test(n)) return 'sandwichs';
