@@ -578,23 +578,10 @@ if (typeof ccAlMountFilter === 'function')
         picks = (pref.length >= 4 ? pref : pool).slice(0, 6);
       }
     }
-    // fiches non vérifiées parmi les produits de la bande (la note ci-dessous ne s'affiche que s'il y en a)
-    const ccAlFeatUnknown = ccAlOn() ? picks.filter((p) => !ccAllergenData(p).verified).length : 0;
     if (ccAlOn()) picks = picks.filter(ccAlPass);
     box.innerHTML = '';
     const sec = box.closest('.featured-collection');
     if (sec) sec.hidden = !picks.length;
-    if (sec) {
-      let fn = sec.querySelector('.cc-alf-feat-note');
-      if (ccAlFeatUnknown > 0) {
-        if (!fn) {
-          fn = document.createElement('p');
-          fn.className = 'cc-alf-feat-note';
-          sec.append(fn);
-        }
-        fn.textContent = 'Filtre allergènes actif : les produits dont la fiche n’est pas vérifiée ne sont pas affichés ici.';
-      } else if (fn) fn.remove();
-    }
     for (const p of picks) {
       const b = document.createElement('button');
       b.type = 'button';
