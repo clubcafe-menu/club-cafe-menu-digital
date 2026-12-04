@@ -95,10 +95,6 @@ function ccAlSetNote(hidden, unknown) {
   }
   note.innerHTML = `<p class="cc-alf-live-title">Filtre allergènes actif · sans :</p>` +
     `<div class="cc-alf-tags">${[...ccAlSel].map(k => `<button type="button" class="cc-alf-tag" data-al="${k}" aria-label="Retirer ${ccAlLabel(k)} du filtre">${ccAlEmoji(k) ? `<span aria-hidden="true">${ccAlEmoji(k)}</span>` : ''}<span>${ccAlLabel(k)}</span><span class="cc-alf-tag-x" aria-hidden="true">✕</span></button>`).join('')}</div>` +
-    `<p class="cc-alf-live-info">${[
-      hidden ? `${hidden} produit${hidden > 1 ? 's' : ''} masqué${hidden > 1 ? 's' : ''} : ${hidden > 1 ? 'ils contiennent' : 'il contient'} l’allergène ou en ${hidden > 1 ? 'ont' : 'a'} des traces possibles.` : '',
-      unknown ? `${unknown} fiche${unknown > 1 ? 's' : ''} à vérifier : voir la liste sous les produits.` : '',
-    ].filter(Boolean).join(' ') || 'Aucun produit masqué dans cette vue.'}</p>` +
     `<button type="button" class="cc-alf-note-reset"><span aria-hidden="true">✕</span><span>Retirer le filtre</span></button>`;
 }
 // Produits dont la fiche allergènes n'est pas vérifiée : jamais mélangés aux produits confirmés, dans une liste repliée.
@@ -118,7 +114,6 @@ function ccAlSetUnknown(list) {
     });
   }
   box.innerHTML = `<summary>Fiche à vérifier (${list.length})</summary>` +
-    `<p class="cc-alf-unk-hint">Ces produits n’ont pas de fiche allergènes confirmée : nous ne pouvons pas dire s’ils contiennent ${ccAlNames().join(', ')}. Demandez conseil à notre équipe avant de choisir.</p>` +
     `<div class="cc-alf-unk-list">${list.map(p => `<button type="button" class="cc-alf-unk-item" data-id="${p.id}">` +
       (p.img ? `<img src="${safe(p.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="cc-alf-unk-noimg"></span>') +
       `<span class="cc-alf-unk-txt"><strong>${safe(p.name)}</strong>${p.price ? `<small>${safe(p.price)}</small>` : ''}</span>` +
