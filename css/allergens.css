@@ -45,7 +45,12 @@
 .cc-alf-reset,.cc-alf-table{flex:1 1 0;border:1px solid #b89459;background:transparent;color:#792b40}
 .cc-alf-reset:disabled{opacity:.45;cursor:default}
 .cc-alf-legal{margin:10px 0 0;font-size:11px;line-height:1.55;color:#806448}
-.cc-alf-live{margin:0 0 12px;padding:10px 12px;background:#f7ead8;border-left:3px solid #b89459;border-radius:8px;font-size:13px;line-height:1.5;color:#792b40}
-.cc-alf-note-reset{display:inline;padding:0;border:0;background:none;color:#792b40;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.cc-alf-live{margin:0 0 12px;padding:12px;background:#f7ead8;border:1px solid #c69a55;border-left:4px solid #792b40;border-radius:12px;color:#792b40;font-size:13px;line-height:1.5}
+.cc-alf-live-title{margin:0 0 8px;font-size:14px;font-weight:700}
+.cc-alf-tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.cc-alf-tag{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:5px 7px 5px 12px;border:1px solid #792b40;border-radius:999px;background:#fffaf4;color:#792b40;font:inherit;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cc-alf-tag-x{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#792b40;color:#fff4e5;font-size:11px}
+.cc-alf-live-info{margin:0 0 10px;color:#806448}
+.cc-alf-note-reset{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:12px;background:#792b40;color:#fff4e5;font:inherit;font-size:15px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cc-alf :focus-visible,.cc-alf-live :focus-visible,.cc-al-entry:focus-visible{outline:2px solid #792b40;outline-offset:2px}
-.cc-alf-chip[aria-pressed="true"]:focus-visible,.cc-alf-go:focus-visible{outline-color:#fff4e5;outline-offset:-4px}
+.cc-alf-chip[aria-pressed="true"]:focus-visible,.cc-alf-go:focus-visible,.cc-alf-note-reset:focus-visible{outline-color:#fff4e5;outline-offset:-4px}
