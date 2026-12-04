@@ -24,3 +24,28 @@
 .cc-al-detail .cc-al-notice {margin:6px 0 0;}
 .cc-al-detail .cc-al-date {margin:10px 0 0;}
 @media (max-width:480px) {.cc-al-detail {padding:12px;}.cc-al-detail .cc-al-chip {font-size:12px;padding:5px 8px;min-height:32px;}.cc-al-emoji {font-size:18px;}}
+
+/* FILTRE « ALLERGÈNES À ÉVITER » (accueil) */
+.cc-al-entry.is-active{background:#792b40;border-color:#792b40;color:#fff4e5}
+.cc-alf{box-sizing:border-box;margin:0 0 12px;padding:12px;background:#f8eddf;border:1px solid #c69a55;border-radius:14px;color:#792b40}
+.cc-alf[hidden]{display:none}
+.cc-alf-hint{margin:0 0 10px;font-size:13px;line-height:1.5}
+.cc-alf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cc-alf-chip{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 10px;border:1px solid #d8c4ac;border-radius:12px;background:#fffaf4;color:#792b40;font:inherit;font-size:13px;font-weight:600;line-height:1.25;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s ease,color .2s ease,border-color .2s ease}
+.cc-alf-chip[aria-pressed="true"]{background:#792b40;border-color:#792b40;color:#fff4e5}
+.cc-alf-emoji{flex:none;width:24px;text-align:center;font-size:20px;line-height:1}
+.cc-alf-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.cc-alf-mark{flex:none;font-size:13px;opacity:0}
+.cc-alf-chip[aria-pressed="true"] .cc-alf-mark{opacity:1}
+.cc-alf-summary{margin:12px 0 8px;font-size:13px;font-weight:600;line-height:1.4}
+.cc-alf-summary:empty{display:none}
+.cc-alf-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cc-alf-actions button{min-height:44px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+.cc-alf-go{flex:1 1 100%;border:0;background:#792b40;color:#fff4e5}
+.cc-alf-reset,.cc-alf-table{flex:1 1 0;border:1px solid #b89459;background:transparent;color:#792b40}
+.cc-alf-reset:disabled{opacity:.45;cursor:default}
+.cc-alf-legal{margin:10px 0 0;font-size:11px;line-height:1.55;color:#806448}
+.cc-alf-live{margin:0 0 12px;padding:10px 12px;background:#f7ead8;border-left:3px solid #b89459;border-radius:8px;font-size:13px;line-height:1.5;color:#792b40}
+.cc-alf-note-reset{display:inline;padding:0;border:0;background:none;color:#792b40;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.cc-alf :focus-visible,.cc-alf-live :focus-visible,.cc-al-entry:focus-visible{outline:2px solid #792b40;outline-offset:2px}
+.cc-alf-chip[aria-pressed="true"]:focus-visible,.cc-alf-go:focus-visible{outline-color:#fff4e5;outline-offset:-4px}
