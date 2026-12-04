@@ -131,7 +131,44 @@ function ccSubTabs(cat) {
   return tabs;
 }
 // descend en douceur jusqu'au début de la liste des produits (sous la barre collante des catégories)
+/* Barre collante (catégories + filtre) : se cache quand on descend, réapparaît dès qu'on remonte. */
+let ccBarKeepUntil = 0;
+(() => {
+  // la barre est créée plus bas dans ce fichier : on la cherche au moment du défilement
+  let bar = null,
+    lastY = window.scrollY,
+    ticking = false;
+  const getBar = () => bar || (bar = document.querySelector('.cc-sticky-controls'));
+  const show = () => getBar()?.classList.remove('cc-bar-hidden');
+  const update = () => {
+    ticking = false;
+    const b = getBar();
+    if (!b) return;
+    const y = Math.max(0, window.scrollY),
+      dy = y - lastY;
+    if (y < 120 || Date.now() < ccBarKeepUntil) show(); // en haut de page, ou défilement automatique voulu par le site
+    else if (dy > 8) b.classList.add('cc-bar-hidden'); // on descend
+    else if (dy < -8) show(); // on remonte
+    if (Math.abs(dy) > 8 || y < 120) lastY = y;
+  };
+  addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    },
+    { passive: true },
+  );
+  // clavier / lecteur d'écran : si un élément de la barre reçoit le focus, elle doit être visible
+  document.addEventListener('focusin', (e) => {
+    if (e.target.closest && e.target.closest('.cc-sticky-controls')) show();
+  });
+  window.ccShowStickyBar = show;
+})();
 function ccScrollToList() {
+  ccBarKeepUntil = Date.now() + 1200; // la barre reste visible pendant le défilement automatique vers la liste
   const sticky = document.querySelector('.cc-sticky-controls');
   const offset = (sticky ? sticky.offsetHeight + (parseFloat(getComputedStyle(sticky).top) || 0) : 0) + 12;
   const top = window.scrollY + products.getBoundingClientRect().top - offset;
