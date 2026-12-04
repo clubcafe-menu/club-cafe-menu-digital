@@ -305,9 +305,7 @@ function renderProducts() {
       ? ccGroups(list)
       : ccCards(list)
     : ccAlOn()
-      ? '<p class="empty cc-empty">Aucun produit confirmé sans ces allergènes dans cette vue.' +
-        (ccAlUnknown.length ? ' Consultez la liste « Fiche à vérifier » ci-dessous et demandez conseil à notre équipe.' : '') +
-        '</p>'
+      ? '<p class="empty cc-empty">Aucun produit confirmé sans ces allergènes dans cette vue.</p>'
       : '<p class="empty cc-empty">Aucun produit trouvé. Essayez une autre recherche.</p>';
   products.classList.toggle('cc-grouped', !!grouped);
   ccBindCards(products);
