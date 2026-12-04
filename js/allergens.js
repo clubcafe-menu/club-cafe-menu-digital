@@ -1,5 +1,5 @@
 /* Données déclaratives uniquement : aucune déduction à partir des recettes. */
-const ccAllergens = [['gluten','Céréales contenant du gluten','🌾'],['crustaces','Crustacés','🦐'],['oeufs','Œufs','🥚'],['poissons','Poissons','🐟'],['arachides','Arachides','🥜'],['soja','Soja','🫘'],['lait','Lait','🥛'],['fruits-a-coque','Fruits à coque','🌰'],['celeri','Céleri','🌿'],['moutarde','Moutarde',''],['sesame','Sésame',''],['sulfites','Anhydride sulfureux et sulfites',''],['lupin','Lupin',''],['mollusques','Mollusques','🐚']];
+const ccAllergens = [['gluten','Céréales contenant du gluten','🌾'],['crustaces','Crustacés','🦐'],['oeufs','Œufs','🥚'],['poissons','Poissons','🐟'],['arachides','Arachides','🥜'],['soja','Soja','🫘'],['lait','Lait','🥛'],['fruits-a-coque','Fruits à coque','🌰'],['celeri','Céleri','🌿'],['moutarde','Moutarde','🟡'],['sesame','Sésame','🥯'],['sulfites','Anhydride sulfureux et sulfites','🍷'],['lupin','Lupin','🌱'],['mollusques','Mollusques','🐚']];
 const CC_AL_MAX_AGE_DAYS = 180; // au-delà, la fiche repasse « À vérifier » (mettre 0 pour désactiver)
 function ccAllergenDateState(v) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
