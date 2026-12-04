@@ -5166,3 +5166,16 @@ body,
   .subcategories { gap: 2px; padding: 4px; }
   .sub-tab { padding: 9px 10px; font-size: 11px; }
 }
+
+/* Barre collante : glisse vers le haut quand on descend, revient quand on remonte */
+.home .cc-sticky-controls {
+  transition: transform 0.28s ease;
+  will-change: transform;
+}
+.home .cc-sticky-controls.cc-bar-hidden {
+  transform: translateY(-120%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .cc-sticky-controls { transition: none; }
+}
