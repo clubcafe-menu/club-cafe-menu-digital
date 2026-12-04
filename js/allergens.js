@@ -18,7 +18,13 @@ function ccAllergenData(p) {
   const known = x => x.every(k=>valid.has(k)) || (x.length===1 && x[0]==='aucun');
   const dateState = ccAllergenDateState(p.allergens_updated);
   const verified = p.allergens_verified === true && explicit(p.allergens) && explicit(p.traces) && known(a) && known(t) && dateState === 'ok';
-  return {verified, expired: dateState === 'expired', a:a.filter(k=>valid.has(k)), t:t.filter(k=>valid.has(k))};
+  // raison de l'échec (affichée seulement avec ?al=debug dans l'adresse, pour aider à corriger la feuille)
+  const reason = verified ? '' :
+    p.allergens_verified !== true ? 'allergens_verified n’est pas TRUE' :
+    !explicit(p.allergens) || !explicit(p.traces) ? 'colonne allergens ou traces vide' :
+    !known(a) || !known(t) ? 'identifiant d’allergène inconnu (voir la liste)' :
+    dateState === 'expired' ? 'date de vérification trop ancienne' : 'date invalide, future ou mal formatée';
+  return {verified, expired: dateState === 'expired', reason, a:a.filter(k=>valid.has(k)), t:t.filter(k=>valid.has(k))};
 }
 function ccAllergenDetail(p) {
   const d = ccAllergenData(p);
@@ -31,7 +37,7 @@ function ccAllergenDetail(p) {
       <div class="cc-al-separator"></div>
       <div class="cc-al-group cc-al-traces"><h4>Traces possibles</h4><div class="cc-al-chips">${labels(d.t, 'trace') || '<span class="cc-al-empty">Aucune déclarée</span>'}</div></div>
       <p class="cc-al-date">Fiche vérifiée le ${p.allergens_updated}.</p>
-    ` : `<div class="cc-al-unverified"><span aria-hidden="true">⚠️</span><div><strong>Informations à vérifier</strong><p>${d.expired ? 'Dernière vérification trop ancienne.' : 'Fiche non confirmée.'}</p></div></div>`}
+    ` : `<div class="cc-al-unverified"><span aria-hidden="true">⚠️</span><div><strong>Informations à vérifier</strong><p>${d.expired ? 'Dernière vérification trop ancienne.' : 'Fiche non confirmée.'}${/[?&]al=debug/.test(location.search) ? ` <small>[debug : ${d.reason}${p.allergens_updated ? ' · date lue : ' + safe(p.allergens_updated) : ''}]</small>` : ''}</p></div></div>`}
     <div class="cc-al-separator"></div>
     <button type="button" class="cc-al-table-link" data-cc-allergens><span aria-hidden="true">▦</span><span>Voir le tableau des allergènes</span><span class="cc-al-arrow" aria-hidden="true">›</span></button>
     <p class="cc-al-notice">Les recettes, options et contaminations croisées peuvent modifier ces informations. Consultez notre équipe avant de consommer.</p>
