@@ -191,11 +191,13 @@ function renderProducts() {
     grouped ? [...menuItems, ...items, ...offers].filter((p) => !globalFilter || window.ccFilterMatch(p)) : source
   ).filter(matches);
   // filtre « allergènes à éviter » : s'applique à la liste affichée (catégorie, recherche ou filtre global)
-  let ccAlHidden = 0;
+  let ccAlHidden = 0,
+    ccAlUnknown = [];
   if (ccAlOn()) {
-    const before = list.length;
-    list = list.filter(ccAlPass);
-    ccAlHidden = before - list.length;
+    const before = list;
+    list = before.filter(ccAlPass); // confirmés sans l'allergène
+    ccAlUnknown = before.filter((p) => !ccAllergenData(p).verified); // fiche non vérifiée : liste repliée, jamais mélangée
+    ccAlHidden = before.length - list.length - ccAlUnknown.length; // contiennent l'allergène (ou des traces)
   }
   document.getElementById('listTitle').textContent =
     selected === 'menus' ? 'Les menus' : cats.find((c) => c.id === selected).name;
@@ -241,11 +243,16 @@ function renderProducts() {
       ? ccGroups(list)
       : ccCards(list)
     : ccAlOn()
-      ? '<p class="empty cc-empty">Aucun produit confirmé sans ces allergènes dans cette vue. Les fiches « à vérifier » sont masquées : demandez conseil à notre équipe.</p>'
+      ? '<p class="empty cc-empty">Aucun produit confirmé sans ces allergènes dans cette vue.' +
+        (ccAlUnknown.length ? ' Consultez la liste « Fiche à vérifier » ci-dessous et demandez conseil à notre équipe.' : '') +
+        '</p>'
       : '<p class="empty cc-empty">Aucun produit trouvé. Essayez une autre recherche.</p>';
   products.classList.toggle('cc-grouped', !!grouped);
   ccBindCards(products);
-  if (typeof ccAlSetNote === 'function') ccAlSetNote(ccAlHidden);
+  if (typeof ccAlSetNote === 'function') {
+    ccAlSetNote(ccAlHidden, ccAlUnknown.length);
+    ccAlSetUnknown(ccAlUnknown);
+  }
   if (window.ccAlSync) window.ccAlSync();
 }
 function ccBindCards(root) {
@@ -571,10 +578,23 @@ if (typeof ccAlMountFilter === 'function')
         picks = (pref.length >= 4 ? pref : pool).slice(0, 6);
       }
     }
+    // fiches non vérifiées parmi les produits de la bande (la note ci-dessous ne s'affiche que s'il y en a)
+    const ccAlFeatUnknown = ccAlOn() ? picks.filter((p) => !ccAllergenData(p).verified).length : 0;
     if (ccAlOn()) picks = picks.filter(ccAlPass);
     box.innerHTML = '';
     const sec = box.closest('.featured-collection');
     if (sec) sec.hidden = !picks.length;
+    if (sec) {
+      let fn = sec.querySelector('.cc-alf-feat-note');
+      if (ccAlFeatUnknown > 0) {
+        if (!fn) {
+          fn = document.createElement('p');
+          fn.className = 'cc-alf-feat-note';
+          sec.append(fn);
+        }
+        fn.textContent = 'Filtre allergènes actif : les produits dont la fiche n’est pas vérifiée ne sont pas affichés ici.';
+      } else if (fn) fn.remove();
+    }
     for (const p of picks) {
       const b = document.createElement('button');
       b.type = 'button';
