@@ -52,6 +52,12 @@ function toObjects(rows) {
   });
 }
 const text = v => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
+const dateIso = v => {
+  const s = text(v);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s); // jour/mois/année (format français de la feuille)
+  return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : s;
+};
 const isTrue = v => /^(oui|yes|true|vrai|1|x)$/i.test(text(v));
 const slug = v => {
   const s = text(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
@@ -96,7 +102,7 @@ function readProducts(csv) {
     p.allergens = text(r.allergens);
     p.traces = text(r.traces);
     p.allergens_verified = isTrue(r.allergens_verified);
-    p.allergens_updated = text(r.allergens_updated);
+    p.allergens_updated = dateIso(r.allergens_updated);
     // colonne « pair » : ids des produits suggérés, ex. 300,305,412
     const pair = text(r.pair).split(/[\s,;|]+/).map(n => parseInt(n, 10)).filter(n => n > 0 && n !== id);
     if (pair.length) p.pair = pair.slice(0, 6);
