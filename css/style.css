@@ -5180,3 +5180,8 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .home .cc-sticky-controls { transition: none; }
 }
+
+/* Produit épuisé (colonne « soldout » du Sheet) : estompé + pastille « Épuisé », reste à sa place */
+.product.soldout{position:relative}
+.product.soldout > *:not(.soldout-badge){opacity:.45;filter:grayscale(.6)}
+.product .soldout-badge{position:absolute;top:14px;left:14px;z-index:2;padding:4px 10px;border-radius:999px;background:#2b1d16;color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1.2;pointer-events:none}
