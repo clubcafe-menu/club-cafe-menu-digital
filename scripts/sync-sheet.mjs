@@ -106,6 +106,7 @@ function readProducts(csv) {
     // colonne « pair » : ids des produits suggérés, ex. 300,305,412
     const pair = text(r.pair).split(/[\s,;|]+/).map(n => parseInt(n, 10)).filter(n => n > 0 && n !== id);
     if (pair.length) p.pair = pair.slice(0, 6);
+    if (isTrue(r.soldout)) p.soldout = true;
     if (isTrue(r.featured)) p.featured = true;
     if (cat === 'offres') {
       p.badge = text(r.badge) || 'OFFRE';
