@@ -5181,7 +5181,12 @@ body,
   .home .cc-sticky-controls { transition: none; }
 }
 
-/* Produit épuisé (colonne « soldout » du Sheet) : estompé + pastille « Épuisé », reste à sa place */
-.product.soldout{position:relative}
-.product.soldout > *:not(.soldout-badge){opacity:.45;filter:grayscale(.6)}
-.product .soldout-badge{position:absolute;top:14px;left:14px;z-index:2;padding:4px 10px;border-radius:999px;background:#2b1d16;color:#fff;font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1.2;pointer-events:none}
+/* Produit épuisé (colonne « soldout » du Sheet) : estompé grisé + pastille « Épuisé », reste à sa place */
+.product.soldout,.featured-items button.soldout,.cc-pairs button.soldout{position:relative}
+.product.soldout > *:not(.soldout-badge){opacity:.7;filter:grayscale(.85)}
+.featured-items button.soldout img,.cc-pairs button.soldout img{opacity:.7;filter:grayscale(.85)}
+.soldout-badge{position:absolute;top:14px;left:14px;z-index:3;padding:5px 12px;border-radius:999px;background:#fff;color:#8a1c1c;border:1.5px solid #8a1c1c;font-size:13px;font-weight:800;letter-spacing:.03em;line-height:1.2;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:1;filter:none}
+.featured-items button .soldout-badge,.cc-pairs button .soldout-badge{top:8px;left:8px;padding:3px 8px;font-size:11px}
+/* pastille « Épuisé » dans les bandes : neutralise le style d'étiquette des <span> du bouton */
+html body .featured-items button .soldout-badge,
+html body .cc-pairs button .soldout-badge{position:absolute;top:7px;left:7px;right:auto;bottom:auto;width:auto;height:auto;min-height:0;display:block;padding:3px 8px;border-radius:999px;background:#fff;color:#8a1c1c;border:1.5px solid #8a1c1c;font-size:11px;font-weight:800;line-height:1.2;text-align:left;box-shadow:0 2px 6px rgba(0,0,0,.25)}
