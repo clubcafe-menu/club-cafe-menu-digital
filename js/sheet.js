@@ -87,7 +87,7 @@
     if (!rows.length) throw new Error('feuille produits vide');
     const head = rows[0].map(h => String(h).trim().toLowerCase());
     if (!head.includes('id') || !head.includes('name') || !head.includes('cat')) throw new Error('colonnes id / cat / name introuvables');
-    const out = { menuItems: [], offers: [], items: [] }, seen = new Set();
+    const out = { menuItems: [], offers: [], items: [], shop: [] }, seen = new Set();
     let skipped = 0;
     for (const r of toObjects(rows)) {
       const id = /^\d{1,9}$/.test(text(r.id)) ? parseInt(text(r.id), 10) : 0;
@@ -95,6 +95,8 @@
       if (!id || !cat || !name || seen.has(id)) { skipped++; continue; }
       seen.add(id);
       const desc = text(r.desc);
+      // cat = boutique : produit de « La Boutique » (ni catégorie, ni recherche) ; colonnes name, desc, price, img
+      if (cat === 'boutique') { out.shop.push({ fr: name, desc, price: text(r.price), img: cleanUrl(r.img) }); continue; }
       const p = {
         id, cat, name,
         price: text(r.price) || 'Prix en café',
@@ -141,6 +143,10 @@
     replace(menuItems, d.menuItems);
     replace(offers, d.offers);
     replace(items, d.items);
+    if (Array.isArray(d.shop)) {   // produits de La Boutique (lignes cat = boutique)
+      window.ccShopData = d.shop.length ? d.shop : null;
+      if (typeof window.ccSetShopGoods === 'function') window.ccSetShopGoods(d.shop);
+    }
     // une catégorie utilisée par un produit mais absente de la feuille « categories » est ajoutée
     const known = new Set(cats.map(c => c.id));
     [...menuItems, ...offers, ...items].forEach(p => {
@@ -156,7 +162,7 @@
     return null;
   }
   function writeCache() {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ cats, menuItems, offers, items, time: Date.now() })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ cats, menuItems, offers, items, shop: window.ccShopData || [], time: Date.now() })); } catch (e) { /* ignore */ }
   }
 
   function whenReady(fn) {
