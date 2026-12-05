@@ -1486,6 +1486,21 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
+  // Produits de la feuille « Boutique » (lue par sheet.js) ; sans feuille, les produits intégrés ci-dessus restent.
+  const shopDefaults = goods.slice();
+  const shopFallbackImg = goods[0].img;
+  function useShop(list) {
+    const next = Array.isArray(list)
+      ? list.map((g) => ({ fr: safe(g.fr), desc: safe(g.desc || ''), price: safe(g.price || ''), img: safe(g.img || shopFallbackImg) }))
+      : [];
+    goods.length = 0;
+    Array.prototype.push.apply(goods, next.length ? next : shopDefaults);
+  }
+  window.ccSetShopGoods = (list) => {
+    useShop(list);
+    draw();
+  };
+  if (window.ccShopData) useShop(window.ccShopData);
   draw();
 })();
 (() => {
