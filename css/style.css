@@ -3173,8 +3173,8 @@ body::-webkit-scrollbar:vertical,
 .home .featured-items button {
   position: relative;
   display: block;
-  flex: 0 0 118px;
-  height: 91px;
+  flex: 0 0 128px;
+  height: 108px;
   padding: 0;
   border: 0;
   border-radius: 16px;
@@ -3189,8 +3189,9 @@ body::-webkit-scrollbar:vertical,
   position: absolute;
   inset: 0 0 auto;
   width: 100%;
-  height: 72%;
+  height: 80%;
   object-fit: cover;
+  object-position: center 10%; /* on garde le HAUT du produit (verres, mousse, glaçons) : seul le bas, sous l'étiquette, est rogné */
   border-radius: 16px 16px 0 0;
 }
 
