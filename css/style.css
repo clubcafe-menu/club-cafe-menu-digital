@@ -3205,7 +3205,7 @@ body::-webkit-scrollbar:vertical,
   place-items: center;
   padding: 5px 4px;
   background: #f9e9d8;
-  border-radius: 13px;
+  border-radius: 0 0 16px 16px; /* coins du haut droits : plus de vide sur les côtés entre la photo et l'étiquette */
   color: #651a31;
   font-size: 12px;
   font-weight: 800;
