@@ -676,6 +676,13 @@ if (typeof ccAlMountFilter === 'function')
       const label = document.createElement('span');
       label.textContent = p.name;
       b.append(img, label);
+      if (p.soldout) {
+        b.classList.add('soldout');
+        const sb = document.createElement('span');
+        sb.className = 'soldout-badge';
+        sb.textContent = 'Épuisé';
+        b.append(sb);
+      }
       b.onclick = () => showItem(p, true);
       box.append(b);
     }
@@ -853,7 +860,7 @@ ccDetailSteps.push((html, p) => {
   if (!picks.length) return html; // rien à proposer : la section n'est pas affichée
   return html.replace(
     '<p class="footerline">',
-    `<section class="cc-extra"><h3>Suggestions gourmandes</h3><div class="cc-pairs">${picks.map((x) => `<button type="button" data-pair="${x.id}"><img src="${safe(x.img)}" alt="" onerror="this.onerror=null;this.src='${x.fallbackImg || photo.capp}'"><span>${safe(x.name)}</span></button>`).join('')}</div></section><p class="footerline">`,
+    `<section class="cc-extra"><h3>Suggestions gourmandes</h3><div class="cc-pairs">${picks.map((x) => `<button type="button" data-pair="${x.id}"${x.soldout ? ' class="soldout"' : ''}>${x.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img src="${safe(x.img)}" alt="" onerror="this.onerror=null;this.src='${x.fallbackImg || photo.capp}'"><span>${safe(x.name)}</span></button>`).join('')}</div></section><p class="footerline">`,
   );
 });
 document.addEventListener('click', (e) => {
