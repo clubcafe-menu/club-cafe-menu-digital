@@ -90,13 +90,14 @@ function readProducts(csv) {
   if (!rows.length) throw new Error('feuille produits vide');
   const head = rows[0].map(h => String(h).trim().toLowerCase());
   if (!head.includes('id') || !head.includes('name') || !head.includes('cat')) throw new Error('colonnes id / cat / name introuvables');
-  const out = { menuItems: [], offers: [], items: [] }, seen = new Set();
+  const out = { menuItems: [], offers: [], items: [], shop: [] }, seen = new Set();
   for (const r of toObjects(rows)) {
     const id = /^\d{1,9}$/.test(text(r.id)) ? parseInt(text(r.id), 10) : 0;
     const cat = slug(r.cat), name = text(r.name);
     if (!id || !cat || !name || seen.has(id)) continue;
     seen.add(id);
     const desc = text(r.desc);
+    if (cat === 'boutique') { out.shop.push({ fr: name, desc, price: text(r.price), img: cleanUrl(r.img) }); continue; }
     const p = { id, cat, name, price: text(r.price) || 'Prix en café', desc, detail: text(r.detail) || desc, img: cleanUrl(r.img), extra: text(r.extra) };
     p.sub = text(r.sub);   // colonne « sub » : sous-catégorie (nom du bouton), ex. Muffins
     p.allergens = text(r.allergens);
