@@ -50,6 +50,8 @@ function renderChips() {
   );
 }
 function ccCards(list) {
+  // les produits épuisés passent en fin de liste (ordre d'origine conservé dans chaque groupe)
+  list = [...list.filter((p) => !p.soldout), ...list.filter((p) => p.soldout)];
   return list
     .map((p, i) =>
       p.cat === 'offres'
