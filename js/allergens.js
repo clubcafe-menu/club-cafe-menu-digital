@@ -120,27 +120,25 @@ function ccAlSetUnknown(list) {
       `<span class="cc-alf-badge">À vérifier</span></button>`).join('')}</div>`;
 }
 function ccAlMountFilter(opts) {
-  const entry = document.getElementById('ccAllergenEntry');
+  const entry = document.getElementById('ccNavAl');
   if (!entry || document.getElementById('ccAlFilter')) return;
-  const panel = document.createElement('div');
+  const badge = entry.querySelector('.cc-nav-badge');
+  const panel = document.createElement('dialog');
   panel.id = 'ccAlFilter';
-  panel.className = 'cc-alf';
-  panel.hidden = true;
-  panel.setAttribute('role', 'group');
+  panel.className = 'cc-alf cc-alf-dialog';
   panel.setAttribute('aria-label', 'Filtre par allergènes');
-  panel.innerHTML = `<p class="cc-alf-hint">Touchez les allergènes à éviter : les produits concernés disparaissent de la carte.</p>
+  panel.innerHTML = `<div class="cc-alf-head"><h2>Allergènes</h2><button type="button" class="cc-alf-close" aria-label="Fermer">×</button></div><p class="cc-alf-hint">Touchez les allergènes à éviter : les produits concernés disparaissent de la carte.</p>
     <div class="cc-alf-grid">${ccAllergens.map(([k, l, e]) => `<button type="button" class="cc-alf-chip" data-al="${k}" aria-pressed="false"><span class="cc-alf-emoji" aria-hidden="true">${e}</span><span class="cc-alf-name">${l}</span><span class="cc-alf-mark" aria-hidden="true">✕</span></button>`).join('')}</div>
     <p class="cc-alf-summary" role="status" aria-live="polite"></p>
     <div class="cc-alf-actions"><button type="button" class="cc-alf-go">Voir les produits</button><button type="button" class="cc-alf-reset">Réinitialiser</button><button type="button" class="cc-alf-table">Tableau complet →</button></div>
     <p class="cc-alf-legal">En cas d’allergie, consultez notre équipe avant de consommer. Les produits dont la fiche n’est pas vérifiée sont masqués. L’absence déclarée ne garantit pas l’absence de contamination croisée ; les options et suppléments doivent être vérifiés séparément.</p>`;
-  entry.after(panel);
-  entry.setAttribute('aria-expanded', 'false');
-  entry.setAttribute('aria-controls', 'ccAlFilter');
+  document.body.append(panel);
   function sync() {
-    const n = ccAlSel.size, open = !panel.hidden;
-    entry.textContent = 'Allergènes · ' + (n === 0 ? 'Filtrer les produits' : n === 1 ? 'sans ' + ccAlNames()[0] : n + ' exclus') + ' ' + (open ? '▴' : '▾');
+    const n = ccAlSel.size, open = panel.open;
     entry.classList.toggle('is-active', n > 0);
     entry.setAttribute('aria-expanded', String(open));
+    entry.setAttribute('aria-label', n ? 'Allergènes, ' + n + (n > 1 ? ' exclus' : ' exclu') : 'Allergènes');
+    if (badge) { badge.hidden = !n; badge.textContent = n ? String(n) : ''; }
     panel.querySelectorAll('.cc-alf-chip').forEach(b => b.setAttribute('aria-pressed', String(ccAlSel.has(b.dataset.al))));
     const all = [...menuItems, ...items, ...offers], ok = n ? all.filter(ccAlPass).length : all.length;
     panel.querySelector('.cc-alf-summary').textContent = n ? `${ok} produit${ok > 1 ? 's' : ''} confirmé${ok > 1 ? 's' : ''} sans ${ccAlNames().join(', ')}, sur ${all.length}.` : '';
@@ -149,13 +147,16 @@ function ccAlMountFilter(opts) {
   }
   window.ccAlSync = sync;
   window.ccAlChanged = () => { sync(); if (opts && opts.onChange) opts.onChange(); };
-  entry.addEventListener('click', () => { panel.hidden = !panel.hidden; sync(); });
+  entry.addEventListener('click', () => { if (panel.open) panel.close(); else panel.showModal(); sync(); });
+  panel.addEventListener('close', sync);
+  panel.addEventListener('click', e => { if (e.target === panel) panel.close(); });
   panel.addEventListener('click', e => {
     const chip = e.target.closest('.cc-alf-chip');
     if (chip) { const k = chip.dataset.al; if (ccAlSel.has(k)) ccAlSel.delete(k); else ccAlSel.add(k); window.ccAlChanged(); return; }
     if (e.target.closest('.cc-alf-reset')) { ccAlSel.clear(); window.ccAlChanged(); return; }
-    if (e.target.closest('.cc-alf-go')) { panel.hidden = true; sync(); if (opts && opts.toList) opts.toList(); return; }
-    if (e.target.closest('.cc-alf-table')) { if (opts && opts.openTable) opts.openTable(); }
+    if (e.target.closest('.cc-alf-close')) { panel.close(); return; }
+    if (e.target.closest('.cc-alf-go')) { panel.close(); sync(); if (opts && opts.toList) setTimeout(opts.toList, 60); return; }
+    if (e.target.closest('.cc-alf-table')) { panel.close(); if (opts && opts.openTable) setTimeout(opts.openTable, 320); }
   });
   sync();
 }
