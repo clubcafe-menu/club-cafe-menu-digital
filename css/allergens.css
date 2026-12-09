@@ -72,3 +72,14 @@
 .cc-alf-badge{flex:none;padding:3px 8px;border:1px dashed #b89459;border-radius:999px;background:#fffaf4;color:#7a5a22;font-size:11px;font-weight:700}
 .cc-alf-unknown :focus-visible{outline:2px solid #792b40;outline-offset:-3px}
 .cc-alf-feat-note{margin:8px 0 0;font-size:12px;line-height:1.5;color:#806448}
+
+/* Panneau « Allergènes » : feuille qui monte du bas (ouverte depuis la barre de navigation) */
+dialog.cc-alf.cc-alf-dialog{position:fixed;top:auto;right:0;bottom:0;left:0;margin:0 auto;width:min(100%,560px);max-width:100%;max-height:88vh;max-height:88dvh;overflow:auto;box-sizing:border-box;border:0;border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom,0px));background:#fbf3e6;color:#792b40;box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+dialog.cc-alf.cc-alf-dialog:not([open]){display:none}
+dialog.cc-alf-dialog::backdrop{background:rgba(30,18,12,.55)}
+.cc-alf-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+.cc-alf-head h2{margin:0;font-size:19px;font-weight:800;color:#792b40}
+.cc-alf-close{width:40px;height:40px;border-radius:50%;border:1px solid #c69a55;background:#fff;color:#792b40;font-size:24px;line-height:1;cursor:pointer}
+/* pastille « nombre d'allergènes exclus » sur le bouton de la barre du bas */
+.nav .cc-nav-badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#792b40;color:#fff;border:1.5px solid #f4e7d5;font:700 10px/14px system-ui,sans-serif;font-style:normal;text-align:center;text-shadow:none;pointer-events:none}
+.nav .cc-nav-badge[hidden]{display:none}
