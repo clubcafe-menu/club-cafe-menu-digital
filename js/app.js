@@ -216,8 +216,12 @@ let ccBarKeepUntil = 0;
   window.ccShowStickyBar = show;
 })();
 function ccScrollToList() {
-  // la barre collante se cache pendant la descente : on place le début de la liste à 12 px du haut de l'écran
-  const top = window.scrollY + products.getBoundingClientRect().top - 12;
+  // la rangée des catégories reste collée en haut : on place le début de la liste juste dessous.
+  // Si un filtre d'allergènes est actif, on remonte jusqu'à son bandeau pour qu'il reste visible.
+  const chipsBar = document.getElementById('chips');
+  const offset = (chipsBar ? chipsBar.getBoundingClientRect().height : 0) + 12;
+  const target = document.getElementById('ccAlNote') || products;
+  const top = window.scrollY + target.getBoundingClientRect().top - offset;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
 }
@@ -1271,6 +1275,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     page: () => home.classList.contains('nav-page-open'),
     dialog: () => ccDialog.open,
     shop: () => !!document.querySelector('dialog.cc-shop-dialog[open]'),
+    al: () => !!document.querySelector('dialog.cc-alf-dialog[open]'),
     fav: () => ccOnlyFav && !home.classList.contains('nav-page-open'),
   };
   const shut = {
@@ -1278,11 +1283,12 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     page: () => document.querySelector('.club-page-back')?.click(),
     dialog: () => ccDialog.close(),
     shop: () => document.querySelector('dialog.cc-shop-dialog[open]')?.close(),
+    al: () => document.querySelector('dialog.cc-alf-dialog[open]')?.close(),
     fav: () => {
       if (ccOnlyFav) ccFavBtn.click();
     },
   };
-  const was = { detail: false, page: false, dialog: false, shop: false, fav: false };
+  const was = { detail: false, page: false, dialog: false, shop: false, fav: false, al: false };
   function sync(type) {
     const now = is[type]();
     if (now === was[type]) return;
@@ -1320,6 +1326,12 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   ccDialog.addEventListener('close', () => sync('dialog'));
   new MutationObserver(() => sync('fav')).observe(ccFavBtn, { attributes: true, attributeFilter: ['aria-pressed'] });
   new MutationObserver(() => sync('fav')).observe(home, { attributes: true, attributeFilter: ['class'] });
+  // Panneau « Allergènes » (bouton de la barre du bas) : même historique que les autres boîtes
+  const alDlg = document.getElementById('ccAlFilter');
+  if (alDlg) {
+    new MutationObserver(() => sync('al')).observe(alDlg, { attributes: true, attributeFilter: ['open'] });
+    alDlg.addEventListener('close', () => sync('al'));
+  }
   // Boîte « Boutique » : créée plus loin, on la branche sur le même historique
   window.ccWatchShopDialog = (dlg) => {
     new MutationObserver(() => sync('shop')).observe(dlg, { attributes: true, attributeFilter: ['open'] });
