@@ -5168,17 +5168,39 @@ body,
   .sub-tab { padding: 9px 10px; font-size: 11px; }
 }
 
-/* Barre collante : glisse vers le haut quand on descend, revient quand on remonte */
+/* Barre collante : la rangée des catégories reste TOUJOURS visible ; seule la barre de filtre
+   (Tous / Chaud…) glisse sous les catégories quand on descend et revient quand on remonte.
+   Le conteneur est transparent et ne capte pas les clics : seul ce qui est affiché les reçoit. */
 .home .cc-sticky-controls {
-  transition: transform 0.28s ease;
+  background: transparent;
+  padding: 0;
+  pointer-events: none;
+}
+.home .cc-sticky-controls > * { pointer-events: auto; }
+.home .cc-sticky-controls #chips {
+  position: relative;
+  z-index: 2;
+  background: #f3e4d0;
+  padding-block: 3px;
+}
+.home .cc-sticky-controls .cc-tools {
+  position: relative;
+  z-index: 1;
+  background: #f3e4d0;
+  margin-top: 0;
+  padding-top: 6px;
+  padding-bottom: 4px;
+  margin-bottom: 0;
+  transition: transform 0.28s ease, opacity 0.2s ease;
   will-change: transform;
 }
-.home .cc-sticky-controls.cc-bar-hidden {
-  transform: translateY(-120%);
+.home .cc-sticky-controls.cc-bar-hidden .cc-tools {
+  transform: translateY(calc(-100% - 6px));
+  opacity: 0;
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .home .cc-sticky-controls { transition: none; }
+  .home .cc-sticky-controls .cc-tools { transition: none; }
 }
 
 /* Produit épuisé (colonne « soldout » du Sheet) : estompé grisé + pastille « Épuisé », reste à sa place */
