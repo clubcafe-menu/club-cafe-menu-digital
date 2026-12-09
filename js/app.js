@@ -73,9 +73,9 @@ function ccNormalize(v) {
    2) Tant que la colonne est vide, on utilise les règles ci-dessous (classement d'après le nom). */
 const ccSubDefs = {
   desserts: [
+    ['premium', 'Pâtisseries Premium'],
     ['muffins', 'Muffins'],
     ['gaufres', 'Les classiques'],
-    ['premium', 'Pâtisseries Premium'],
     ['donuts', 'Donuts'],
     ['cookies', 'Cookies'],
     ['verrines', 'Verrines'],
@@ -922,6 +922,7 @@ const ccFilters = [
   ['all', 'Tous'],
   ['hot', 'Chaud'],
   ['cold', 'Froid'],
+  ['softs', 'Softs'],
   ['sweet', 'Sucré'],
   ['savory', 'Salé'],
 ];
@@ -931,12 +932,16 @@ ccSelect.onchange = () => {
   ccFilter = ccSelect.value;
   renderProducts();
 };
-window.ccFilterMatch = (p) =>
-  ccFilter === 'all' ||
-  (ccFilter === 'hot' && ['cafes', 'gourmands'].includes(p.cat)) ||
-  (ccFilter === 'cold' && p.cat === 'froids') ||
-  (ccFilter === 'sweet' && p.cat === 'desserts') ||
-  (ccFilter === 'savory' && p.cat === 'sales');
+// catégories de chaque choix du filtre (ids de la feuille « categories »)
+const ccFilterCats = {
+  hot: ['chaus', 'cafes'], // Boissons Chauds
+  cold: ['gourmands'], // Boissons fraîches
+  softs: ['froids'], // Softs : boissons gazeuses, jus, eaux
+  sweet: ['desserts'],
+  savory: ['sales'],
+};
+const ccFilterHas = (v, p) => v === 'all' || (ccFilterCats[v] || []).includes(p.cat);
+window.ccFilterMatch = (p) => ccFilterHas(ccFilter, p);
 
 const ccDialog = document.createElement('dialog');
 ccDialog.className = 'cc-photo-dialog';
@@ -1055,11 +1060,7 @@ function ccSubmitSearch() {
         const q = ccNormalize(search.value);
         return (
           (!q || q.split(/\s+/).every((w) => ccNormalize(p.name + ' ' + p.desc).includes(w))) &&
-          (o.value === 'all' ||
-            (o.value === 'hot' && ['cafes', 'gourmands'].includes(p.cat)) ||
-            (o.value === 'cold' && p.cat === 'froids') ||
-            (o.value === 'sweet' && p.cat === 'desserts') ||
-            (o.value === 'savory' && p.cat === 'sales'))
+          ccFilterHas(o.value, p)
         );
       }).length;
       const t = f[1] + ' (' + k + ')';
