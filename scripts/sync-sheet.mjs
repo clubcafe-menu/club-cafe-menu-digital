@@ -59,6 +59,8 @@ const dateIso = v => {
   return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : s;
 };
 const isTrue = v => /^(oui|yes|true|vrai|1|x)$/i.test(text(v));
+// colonne « featured » : oui = affiché dans « À découvrir » ; un nombre (1, 2, 3…) = affiché ET trié par ce nombre (les « oui » viennent après les numéros)
+const featuredRank = v => { const s = text(v).replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : 0; };
 const slug = v => {
   const s = text(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
   return /^[a-z0-9_-]{1,40}$/.test(s) ? s : '';
@@ -108,7 +110,9 @@ function readProducts(csv) {
     const pair = text(r.pair).split(/[\s,;|]+/).map(n => parseInt(n, 10)).filter(n => n > 0 && n !== id);
     if (pair.length) p.pair = pair.slice(0, 6);
     if (isTrue(r.soldout)) p.soldout = true;
-    if (isTrue(r.featured)) p.featured = true;
+    const rank = featuredRank(r.featured);
+    if (rank > 0) { p.featured = true; p.featuredOrder = rank; }
+    else if (isTrue(r.featured)) p.featured = true;
     if (cat === 'offres') {
       p.badge = text(r.badge) || 'OFFRE';
       p.second = cleanUrl(r.second) || p.img;
