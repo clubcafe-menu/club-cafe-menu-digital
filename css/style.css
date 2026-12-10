@@ -5217,3 +5217,35 @@ html body .cc-pairs button .soldout-badge{position:absolute;top:7px;left:7px;rig
 .cc-pairs button{flex:0 0 128px;height:118px}
 .cc-pairs button img{height:calc(100% - 28px);object-position:center 30%}
 html body .cc-pairs button > span:not(.soldout-badge){border-radius:0 0 16px 16px}
+
+/* ===== Rythme vertical unique (échelle 8 / 16 / 24 / 32) =====
+   8  : éléments liés (recherche, bandeau, catégories, sous-catégories, filtre)
+   16 : de la zone de navigation au contenu
+   24 : entre sections ; 6 : surtitre → titre ; 12 : titre → liste ; 32 : avant La Boutique */
+@layer base {
+html body .home.home.home .search { margin-top: 8px !important; margin-bottom: 0 !important; }
+html body .home.home.home .extras-ticker { margin-top: 8px !important; margin-bottom: 0 !important; }
+html body .home.home.home .cc-sticky-controls { margin-top: 8px !important; margin-bottom: 0 !important; }
+html body .home.home.home .cc-sticky-controls #chips { padding-bottom: 0 !important; }
+/* sous-catégories : enveloppe pleine largeur et opaque, donc rien ne transparaît une fois collée */
+html body .home.home.home .cc-sub-wrap {
+  position: relative;
+  z-index: 2;
+  margin-block: 0 !important;
+  padding: 8px var(--cc-strip-gutter, 0px) 0 !important;
+  box-sizing: border-box;
+  background: #f3e4d0;
+}
+html body .home.home.home .cc-sub-wrap[hidden] { display: none !important; }
+html body .home.home.home .cc-sub-wrap #ccSubcats { margin-block: 0 !important; }
+html body .home.home.home .cc-sticky-controls .cc-tools { margin-block: 0 !important; padding: 8px 0 0 !important; }
+html body .home.home.home .featured-collection { margin-top: 16px !important; margin-bottom: 0 !important; }
+html body .home.home.home .featured-collection + .eyebrow,
+html body .home.home.home .eyebrow { margin-top: 24px !important; margin-bottom: 0 !important; }
+html body .home.home.home #listTitle { margin-top: 6px !important; margin-bottom: 0 !important; }
+html body .home.home.home .headingNote { margin-top: 6px !important; margin-bottom: 0 !important; }
+html body .home.home.home #ccAlNote { margin-top: 12px !important; margin-bottom: 0 !important; }
+html body .home.home.home #products { margin-top: 12px !important; }
+html body .home.home.home .cc-alf-unknown { margin-top: 16px !important; margin-bottom: 0 !important; }
+html body .home.home.home #ccBoutique { margin-top: 32px !important; }
+}
