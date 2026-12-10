@@ -55,8 +55,6 @@
     return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : s;
   };
   const isTrue = v => /^(oui|yes|true|vrai|1|x)$/i.test(text(v));
-  // colonne « featured » : oui = affiché dans « À découvrir » ; un nombre (1, 2, 3…) = affiché ET trié par ce nombre (les « oui » viennent après les numéros)
-  const featuredRank = v => { const s = text(v).replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : 0; };
   // identifiant : accents retirés (crêpes → crepes), minuscules, espaces → tirets ; le même traitement s'applique aux deux feuilles
   const slug = v => {
     const s = text(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
@@ -116,9 +114,8 @@
       const pair = text(r.pair).split(/[\s,;|]+/).map(n => parseInt(n, 10)).filter(n => n > 0 && n !== id);
       if (pair.length) p.pair = pair.slice(0, 6);
       if (isTrue(r.soldout)) p.soldout = true;   // colonne « soldout » = oui → produit épuisé (affiché estompé avec la pastille « Épuisé »)
-      const rank = featuredRank(r.featured);
-      if (rank > 0) { p.featured = true; p.featuredOrder = rank; }   // colonne « featured » = nombre → produit affiché dans « À découvrir », à cette position
-      else if (isTrue(r.featured)) p.featured = true;   // colonne « featured » = oui → produit affiché dans « À découvrir »
+      // colonne « featured » : oui/1/x = affiché dans « À découvrir » ; un nombre (1, 2, 3…) = position dans la bande (le plus petit d'abord)
+      { const f = text(r.featured); if (/^[1-9]\d*$/.test(f)) { p.featured = true; p.featuredOrder = Number(f); } else if (isTrue(f)) p.featured = true; }
       if (cat === 'offres') {
         p.badge = text(r.badge) || 'OFFRE';
         p.second = cleanUrl(r.second) || p.img;
