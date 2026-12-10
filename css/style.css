@@ -5249,3 +5249,10 @@ html body .home.home.home #products { margin-top: 12px !important; }
 html body .home.home.home .cc-alf-unknown { margin-top: 16px !important; margin-bottom: 0 !important; }
 html body .home.home.home #ccBoutique { margin-top: 32px !important; }
 }
+
+/* Barre du bas : icônes plus grandes et barre un peu plus haute (lisibilité, surtout « Allergènes ») */
+html body .home.home .nav { height: 66px; min-height: 66px; }
+html body .home.home .nav button { height: 58px; min-height: 58px; grid-template-rows: 32px 14px; }
+html body .home.home .nav button svg { width: 26px; height: 26px; }
+html body .home.home .nav button.active::before { top: 3px; width: 54px; height: 32px; }
+html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
