@@ -219,7 +219,9 @@ function ccScrollToList() {
   // la rangée des catégories reste collée en haut : on place le début de la liste juste dessous.
   // Si un filtre d'allergènes est actif, on remonte jusqu'à son bandeau pour qu'il reste visible.
   const chipsBar = document.getElementById('chips');
-  const offset = (chipsBar ? chipsBar.getBoundingClientRect().height : 0) + 12;
+  const subBar = document.getElementById('ccSubcats');
+  const stuck = (chipsBar ? chipsBar.offsetHeight : 0) + (subBar && !subBar.hidden ? subBar.offsetHeight + 8 : 0);
+  const offset = stuck + 16;
   const target = document.getElementById('ccAlNote') || products;
   const top = window.scrollY + target.getBoundingClientRect().top - offset;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -651,9 +653,6 @@ if (typeof ccAlMountFilter === 'function')
   window.ccRenderFeatured = () => {
     const all = [...items, ...menuItems, ...offers];
     let picks = all.filter((p) => p.featured);
-    // ordre : d'abord les numéros de la colonne « featured » (1, 2, 3…), puis les « oui » dans l'ordre de la feuille
-    const rank = (p) => (p.featuredOrder > 0 ? p.featuredOrder : 1e9);
-    picks.sort((a, b) => rank(a) - rank(b));
     if (!picks.length) {
       // 1) sélection d'origine, retrouvée par id puis par nom (les ids changent quand la feuille Google est mise à jour)
       const names = ['matcha latte', 'ube latte', 'matcha glacé', 'iced ube latte classique'];
@@ -1052,7 +1051,18 @@ function ccSubmitSearch() {
   const sticky = document.createElement('div');
   sticky.className = 'cc-sticky-controls';
   chips.before(sticky);
-  sticky.append(chips, ccTools);
+  // ordre fixe : catégories → sous-catégories → filtre ; seules les deux premières restent collées en descendant
+  sticky.append(chips);
+  const subBar = document.getElementById('ccSubcats');
+  if (subBar) {
+    const subWrap = document.createElement('div');
+    subWrap.className = 'cc-sub-wrap';
+    subWrap.hidden = subBar.hidden;
+    subWrap.append(subBar);
+    sticky.append(subWrap);
+    new MutationObserver(() => (subWrap.hidden = subBar.hidden)).observe(subBar, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  sticky.append(ccTools);
   const count = document.createElement('span');
   count.className = 'cc-filter-count';
   count.setAttribute('aria-live', 'polite');
