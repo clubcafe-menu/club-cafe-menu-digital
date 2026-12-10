@@ -651,6 +651,9 @@ if (typeof ccAlMountFilter === 'function')
   window.ccRenderFeatured = () => {
     const all = [...items, ...menuItems, ...offers];
     let picks = all.filter((p) => p.featured);
+    // ordre : d'abord les numéros de la colonne « featured » (1, 2, 3…), puis les « oui » dans l'ordre de la feuille
+    const rank = (p) => (p.featuredOrder > 0 ? p.featuredOrder : 1e9);
+    picks.sort((a, b) => rank(a) - rank(b));
     if (!picks.length) {
       // 1) sélection d'origine, retrouvée par id puis par nom (les ids changent quand la feuille Google est mise à jour)
       const names = ['matcha latte', 'ube latte', 'matcha glacé', 'iced ube latte classique'];
