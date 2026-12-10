@@ -653,6 +653,11 @@ if (typeof ccAlMountFilter === 'function')
   window.ccRenderFeatured = () => {
     const all = [...items, ...menuItems, ...offers];
     let picks = all.filter((p) => p.featured);
+    // numéros dans la colonne « featured » (1, 2, 3…) : ordre de la bande ; sans numéro, à la suite dans l'ordre de la feuille
+    picks = picks
+      .map((p, i) => [p, i])
+      .sort((a, b) => (a[0].featuredOrder || 1e9) - (b[0].featuredOrder || 1e9) || a[1] - b[1])
+      .map((x) => x[0]);
     if (!picks.length) {
       // 1) sélection d'origine, retrouvée par id puis par nom (les ids changent quand la feuille Google est mise à jour)
       const names = ['matcha latte', 'ube latte', 'matcha glacé', 'iced ube latte classique'];
