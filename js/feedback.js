@@ -5,7 +5,7 @@
 
   // ===== RÉGLAGES =====
   // URL « …/exec » de l'application web Google Apps Script. Vide = l'envoi est désactivé (le bouton s'affiche quand même).
-  const FEEDBACK_URL = ''; // ← collez ici l'URL « .../exec » (entre les guillemets)
+  const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbz-Mh29jdYXtsfhoFsxFAn-tRIiostRWhbc0Tjh_7z4QcjW8xHzRZs6QHE1DVLSGzfxtw/exec'; // ← collez ici l'URL « .../exec » (entre les guillemets)
   const REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJpZXcB0f15kcReG6Zc9onsis';
   const MAX_PER_HOUR = 3; // messages par appareil et par heure
   const MIN_SECONDS = 3; // en dessous, on considère que c'est un robot
