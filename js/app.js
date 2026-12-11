@@ -39,6 +39,8 @@ function renderChips() {
         selected = b.dataset.cat;
         renderChips();
         renderProducts();
+        // même comportement que les sous-catégories : la liste monte à la même distance, que l'on soit en haut ou en bas
+        requestAnimationFrame(ccScrollToList);
         const active = chips.querySelector('.active');
         if (active)
           active.scrollIntoView({
@@ -194,6 +196,12 @@ let ccBarKeepUntil = 0;
     if (!b) return;
     const y = Math.max(0, window.scrollY),
       dy = y - lastY;
+    if (Date.now() < ccBarKeepUntil) {
+      // défilement automatique vers la liste (clic sur une catégorie / sous-catégorie) : la barre de filtre reste rangée
+      b.classList.add('cc-bar-hidden');
+      lastY = y;
+      return;
+    }
     if (y < 120) show(); // en haut de page
     else if (dy > 8) b.classList.add('cc-bar-hidden'); // on descend
     else if (dy < -8) show(); // on remonte
@@ -225,6 +233,7 @@ function ccScrollToList() {
   const target = document.getElementById('ccAlNote') || products;
   const top = window.scrollY + target.getBoundingClientRect().top - offset;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  ccBarKeepUntil = Date.now() + 1400;
   window.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
 }
 let ccSub = '',
