@@ -1,76 +1,55 @@
 /**
- * Club Café — réception des messages clients (Réclamation / Suggestion).
- *
- * Installation (une seule fois) :
- *  1. Créez un NOUVEAU Google Sheet privé, par exemple « Club Café – Messages » (pas celui du menu).
- *  2. Dans ce Sheet : Extensions > Apps Script. Supprimez le code existant et collez tout ce fichier.
- *  3. (Facultatif) Mettez votre adresse dans OWNER_EMAIL pour recevoir un e-mail à chaque message.
- *  4. Déployer > Nouveau déploiement > type « Application Web » :
- *       Exécuter en tant que : Moi        Qui a accès : Tout le monde
- *     Autorisez l'accès quand Google le demande, puis copiez l'URL « …/exec ».
- *  5. Collez cette URL dans js/feedback.js à la ligne FEEDBACK_URL.
- *
- * Chaque message ajoute une ligne dans l'onglet « Messages » et envoie un e-mail à OWNER_EMAIL.
- * Ne publiez JAMAIS cet onglet sur le web : il contient les messages de vos clients.
+ * Club Café — réception des messages clients.
+ * @OnlyCurrentDoc
+ * À installer dans le Google Sheet privé dédié aux messages.
  */
-const OWNER_EMAIL = ''; // facultatif : laissez vide pour ne PAS recevoir d'e-mail (les messages restent dans le Sheet)
 const SHEET_NAME = 'Messages';
-const MAX_PER_MINUTE = 10; // protection globale contre l'inondation
+const MAX_PER_MINUTE = 10;
 
 function doPost(e) {
   const p = (e && e.parameter) || {};
-  if (p.website) return ok_(); // champ piège rempli = robot : on ignore sans rien dire
-
+  if (p.website) return response_('invalid');
   const message = clean_(p.message, 1000);
-  if (message.length < 3) return ok_();
-  const type = p.type === 'Suggestion' ? 'Suggestion' : 'Réclamation';
+  if (message.length < 3) return response_('invalid');
+  if (p.type !== 'Suggestion' && p.type !== 'Réclamation') return response_('invalid');
   const name = clean_(p.name, 80);
   const visit = clean_(p.visit, 80);
-
-  // limite globale : au plus MAX_PER_MINUTE messages par minute, toutes personnes confondues
-  const cache = CacheService.getScriptCache();
-  const key = 'n' + Math.floor(Date.now() / 60000);
-  const count = Number(cache.get(key) || 0) + 1;
-  cache.put(key, String(count), 120);
-  if (count > MAX_PER_MINUTE) return ok_();
-
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
   try {
+    if (!lock.tryLock(5000)) return response_('busy');
+    const props = PropertiesService.getScriptProperties();
+    const minute = String(Math.floor(Date.now() / 60000));
+    const previous = props.getProperty('feedback_rate_minute');
+    const count = previous === minute ? Number(props.getProperty('feedback_rate_count') || 0) : 0;
+    if (count >= MAX_PER_MINUTE) return response_('rate_limited');
+    props.setProperties({feedback_rate_minute: minute, feedback_rate_count: String(count + 1)});
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) return response_('error');
     const sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
     if (sh.getLastRow() === 0) {
       sh.appendRow(['Date', 'Type', 'Message', 'Nom', 'Visite', 'Statut']);
       sh.setFrozenRows(1);
     }
-    sh.appendRow([new Date(), type, cell_(message), cell_(name), cell_(visit), 'Nouveau']);
-  } finally {
-    lock.releaseLock();
-  }
-
-  if (OWNER_EMAIL) try {
-    MailApp.sendEmail({
-      to: OWNER_EMAIL,
-      subject: '[Club Café] ' + type + (name ? ' – ' + name : ''),
-      body: type + (name ? ' de ' + name : '') + (visit ? '\nVisite : ' + visit : '') + '\n\n' + message,
-    });
+    sh.appendRow([new Date(), p.type, cell_(message), cell_(name), cell_(visit), 'Nouveau']);
+    SpreadsheetApp.flush();
+    return response_('ok');
   } catch (err) {
-    // l'e-mail est un plus : le message reste enregistré dans le Sheet
+    return response_('error');
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
   }
-  return ok_();
 }
 
 function doGet() {
-  return ContentService.createTextOutput('Club Café — messages : service actif');
+  return response_('Club Café — messages : service actif');
 }
 
 function clean_(v, max) {
-  return String(v || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max);
+  return String(v || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim().slice(0, max);
 }
-// empêche l'injection de formule dans le Sheet (=, +, -, @ en début de cellule)
 function cell_(s) {
-  return /^[=+\-@]/.test(s) ? "'" + s : s;
+  return /^[\s\u200B-\u200F\uFEFF]*[=+\-@]/.test(s) ? "'" + s : s;
 }
-function ok_() {
-  return ContentService.createTextOutput('ok');
+function response_(status) {
+  return ContentService.createTextOutput(status).setMimeType(ContentService.MimeType.TEXT);
 }
