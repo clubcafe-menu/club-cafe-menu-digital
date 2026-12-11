@@ -841,9 +841,11 @@ if (typeof ccAlMountFilter === 'function')
   });
   // Lien « Laisser un avis Google » : à remplir avec le lien d'avis du café (voir explications). Vide = la carte n'apparaît pas.
   const ccReviewUrl = 'https://search.google.com/local/writereview?placeid=ChIJpZXcB0f15kcReG6Zc9onsis';
+  window.ccReviewUrl = ccReviewUrl;
   const ccReviewCard = /^https:\/\//.test(ccReviewUrl)
     ? `<a class="cc-gbtn" href="${ccReviewUrl}" target="_blank" rel="noopener noreferrer" aria-label="Donnez votre avis sur Google"><img class="cc-gbtn-logo" src="images/logo.png" alt="Club Café" width="885" height="328"><span class="cc-gbtn-sep" aria-hidden="true"></span><svg class="cc-gbtn-g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span class="cc-gbtn-txt"><small>Donnez votre avis sur</small><strong>Google</strong><span class="cc-gbtn-stars" aria-hidden="true">★★★★★</span></span><svg class="cc-gbtn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a>`
     : '';
+  window.ccReviewCardHTML = ccReviewCard;
   const openInfo = () => {
     subFromInfo = false;
     openPage(
@@ -1303,6 +1305,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     dialog: () => ccDialog.open,
     shop: () => !!document.querySelector('dialog.cc-shop-dialog[open]'),
     al: () => !!document.querySelector('dialog.cc-alf-dialog[open]'),
+    fb: () => !!document.querySelector('dialog.cc-fb-dialog[open]'),
     fav: () => ccOnlyFav && !home.classList.contains('nav-page-open'),
   };
   const shut = {
@@ -1311,11 +1314,12 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     dialog: () => ccDialog.close(),
     shop: () => document.querySelector('dialog.cc-shop-dialog[open]')?.close(),
     al: () => document.querySelector('dialog.cc-alf-dialog[open]')?.close(),
+    fb: () => document.querySelector('dialog.cc-fb-dialog[open]')?.close(),
     fav: () => {
       if (ccOnlyFav) ccFavBtn.click();
     },
   };
-  const was = { detail: false, page: false, dialog: false, shop: false, fav: false, al: false };
+  const was = { detail: false, page: false, dialog: false, shop: false, fav: false, al: false, fb: false };
   function sync(type) {
     const now = is[type]();
     if (now === was[type]) return;
@@ -1359,6 +1363,11 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     new MutationObserver(() => sync('al')).observe(alDlg, { attributes: true, attributeFilter: ['open'] });
     alDlg.addEventListener('close', () => sync('al'));
   }
+  // Boîte « Votre avis » (créée à la demande par feedback.js)
+  window.ccWatchFeedback = (d) => {
+    new MutationObserver(() => sync('fb')).observe(d, { attributes: true, attributeFilter: ['open'] });
+    d.addEventListener('close', () => sync('fb'));
+  };
   // Boîte « Boutique » : créée plus loin, on la branche sur le même historique
   window.ccWatchShopDialog = (dlg) => {
     new MutationObserver(() => sync('shop')).observe(dlg, { attributes: true, attributeFilter: ['open'] });

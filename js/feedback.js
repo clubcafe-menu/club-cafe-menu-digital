@@ -1,0 +1,169 @@
+// Club Café — bouton « Votre avis » : réclamation / suggestion + lien d'avis Google.
+// Les messages partent vers un script Google (voir apps-script/feedback.gs) : ligne dans un Sheet privé + e-mail au café.
+(() => {
+  'use strict';
+
+  // ===== RÉGLAGES =====
+  // URL « …/exec » de l'application web Google Apps Script. Vide = l'envoi est désactivé (le bouton s'affiche quand même).
+  const FEEDBACK_URL = ''; // ← collez ici l'URL « .../exec » (entre les guillemets)
+  const REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJpZXcB0f15kcReG6Zc9onsis';
+  const MAX_PER_HOUR = 3; // messages par appareil et par heure
+  const MIN_SECONDS = 3; // en dessous, on considère que c'est un robot
+  const MAX_CHARS = 1000;
+  const SENT_KEY = 'ccFb.sent.v1';
+  const DRAFT_KEY = 'ccFb.draft.v1';
+
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* navigation privée : on ignore */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
+  };
+
+  const fab = document.createElement('button');
+  fab.type = 'button';
+  fab.id = 'ccFbBtn';
+  fab.className = 'cc-fb-btn';
+  fab.setAttribute('aria-label', 'Laisser un avis, une suggestion ou une réclamation');
+  fab.setAttribute('aria-haspopup', 'dialog');
+  fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17.5h-8L7.5 21v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M7.5 10h9M7.5 13.2h5.5"/></svg>';
+  document.body.append(fab);
+
+  let dlg = null;
+  let openedAt = 0;
+
+  const reviewBlock = () => {
+    const card = (window.ccReviewCardHTML || '').split('Donnez votre avis sur').join('Laissez-nous un avis sur');
+    const fallback = `<a class="cc-gbtn" href="${REVIEW_URL}" target="_blank" rel="noopener noreferrer"><span class="cc-gbtn-txt"><small>Laissez-nous un avis sur</small><strong>Google</strong></span></a>`;
+    return `<div class="club-info cc-fb-google">${card || fallback}</div>`;
+  };
+
+  function build() {
+    dlg = document.createElement('dialog');
+    dlg.id = 'ccFeedback';
+    dlg.className = 'cc-fb-dialog';
+    dlg.setAttribute('aria-label', 'Votre avis');
+    dlg.innerHTML = `
+      <div class="cc-fb-head"><h2>Votre avis compte</h2><button type="button" class="cc-fb-close" aria-label="Fermer">×</button></div>
+      ${reviewBlock()}
+      <div class="cc-fb-body">
+        <p class="cc-fb-or"><span>ou écrivez-nous directement</span></p>
+        <form class="cc-fb-form" novalidate>
+          <fieldset class="cc-fb-type">
+            <legend class="cc-fb-sr">Type de message</legend>
+            <label><input type="radio" name="type" value="Réclamation" checked><span>Réclamation</span></label>
+            <label><input type="radio" name="type" value="Suggestion"><span>Suggestion</span></label>
+          </fieldset>
+          <label class="cc-fb-field"><span>Votre message <em>(obligatoire)</em></span>
+            <textarea name="message" rows="4" maxlength="${MAX_CHARS}" placeholder="Dites-nous ce qui s'est passé ou ce que vous aimeriez voir…"></textarea>
+          </label>
+          <div class="cc-fb-row">
+            <label class="cc-fb-field"><span>Votre prénom <em>(facultatif)</em></span><input type="text" name="name" maxlength="80" autocomplete="given-name"></label>
+            <label class="cc-fb-field"><span>Heure de la visite <em>(facultatif)</em></span><input type="text" name="visit" maxlength="80" placeholder="Ex. : aujourd'hui vers 14 h"></label>
+          </div>
+          <input class="cc-fb-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p class="cc-fb-status" role="status" aria-live="polite"></p>
+          <button type="submit" class="cc-fb-send">Envoyer</button>
+          <p class="cc-fb-rgpd">Vos données servent uniquement à améliorer notre service. Nous ne répondons pas individuellement aux messages.</p>
+        </form>
+        <div class="cc-fb-thanks" hidden>
+          <strong>Merci !</strong>
+          <p>Votre message a bien été envoyé. Nous le lisons avec attention.</p>
+          <button type="button" class="cc-fb-send cc-fb-done">Fermer</button>
+        </div>
+      </div>
+      ${reviewBlock()}`;
+    document.body.append(dlg);
+    if (window.ccWatchFeedback) window.ccWatchFeedback(dlg);
+
+    const form = dlg.querySelector('.cc-fb-form');
+    const status = dlg.querySelector('.cc-fb-status');
+    const send = dlg.querySelector('.cc-fb-send');
+    const setStatus = (t, bad = true) => {
+      status.textContent = t;
+      status.classList.toggle('is-bad', bad && !!t);
+    };
+
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg || e.target.closest('.cc-fb-close') || e.target.closest('.cc-fb-done')) dlg.close();
+    });
+    // brouillon : le message n'est pas perdu si le client ferme la fenêtre ou perd la connexion
+    form.addEventListener('input', () => {
+      store.set(DRAFT_KEY, { message: form.message.value, name: form.name.value, visit: form.visit.value, type: form.type.value });
+      setStatus('');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = form.message.value.trim();
+      if (message.length < 5) {
+        setStatus('Merci d’écrire votre message.');
+        form.message.focus();
+        return;
+      }
+      // robot : champ piège rempli ou envoi trop rapide → on fait semblant de réussir
+      if (form.website.value || Date.now() - openedAt < MIN_SECONDS * 1000) return done();
+      const recent = (store.get(SENT_KEY) || []).filter((t) => Date.now() - t < 3600e3);
+      if (recent.length >= MAX_PER_HOUR) {
+        setStatus('Vous avez déjà envoyé plusieurs messages. Merci de réessayer un peu plus tard.');
+        return;
+      }
+      if (!FEEDBACK_URL) {
+        setStatus('L’envoi n’est pas disponible pour le moment.');
+        return;
+      }
+      if (navigator.onLine === false) {
+        setStatus('Pas de connexion. Réessayez plus tard : votre message est conservé.');
+        return;
+      }
+      send.disabled = true;
+      send.textContent = 'Envoi…';
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 15000);
+        // mode « no-cors » : la réponse de Google n'est pas lisible, mais l'envoi est bien effectué si le réseau répond
+        await fetch(FEEDBACK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: new URLSearchParams({ type: form.type.value, message, name: form.name.value.trim(), visit: form.visit.value.trim(), website: '' }),
+          signal: ctrl.signal,
+        });
+        clearTimeout(timer);
+        store.set(SENT_KEY, [...recent, Date.now()]);
+        done();
+      } catch (err) {
+        setStatus('Envoi impossible pour le moment. Réessayez plus tard : votre message est conservé.');
+      } finally {
+        send.disabled = false;
+        send.textContent = 'Envoyer';
+      }
+    });
+
+    function done() {
+      store.del(DRAFT_KEY);
+      form.reset();
+      setStatus('');
+      form.hidden = true;
+      dlg.querySelector('.cc-fb-or').hidden = true;
+      dlg.querySelector('.cc-fb-thanks').hidden = false;
+    }
+  }
+
+  fab.addEventListener('click', () => {
+    if (!dlg) build();
+    const form = dlg.querySelector('.cc-fb-form');
+    form.hidden = false;
+    dlg.querySelector('.cc-fb-or').hidden = false;
+    dlg.querySelector('.cc-fb-thanks').hidden = true;
+    const d = store.get(DRAFT_KEY);
+    if (d && !form.message.value) {
+      form.message.value = d.message || '';
+      form.name.value = d.name || '';
+      form.visit.value = d.visit || '';
+      const r = form.querySelector(`input[name="type"][value="${d.type === 'Suggestion' ? 'Suggestion' : 'Réclamation'}"]`);
+      if (r) r.checked = true;
+    }
+    openedAt = Date.now();
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
+  });
+})();
