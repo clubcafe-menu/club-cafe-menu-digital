@@ -5,7 +5,7 @@
 
   // ===== RÉGLAGES =====
   // URL « …/exec » de l'application web Google Apps Script. Vide = l'envoi est désactivé (le bouton s'affiche quand même).
-  const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbz-Mh29jdYXtsfhoFsxFAn-tRIiostRWhbc0Tjh_7z4QcjW8xHzRZs6QHE1DVLSGzfxtw/exec'; // ← collez ici l'URL « .../exec » (entre les guillemets)
+  const FEEDBACK_URL = ''; // ← collez ici l'URL « .../exec » (entre les guillemets)
   const REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJpZXcB0f15kcReG6Zc9onsis';
   const MAX_PER_HOUR = 3; // messages par appareil et par heure
   const MIN_SECONDS = 3; // en dessous, on considère que c'est un robot
@@ -25,8 +25,16 @@
   fab.className = 'cc-fb-btn';
   fab.setAttribute('aria-label', 'Laisser un avis, une suggestion ou une réclamation');
   fab.setAttribute('aria-haspopup', 'dialog');
-  fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17.5h-8L7.5 21v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M7.5 10h9M7.5 13.2h5.5"/></svg>';
+  fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17.5h-8L7.5 21v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M7.5 10h9M7.5 13.2h5.5"/></svg><span class="cc-fb-label">Votre avis</span>';
+  fab.classList.add('is-wide');
   document.body.append(fab);
+  // Au premier défilement, la pastille « Votre avis » se réduit en rond
+  const shrink = () => {
+    if (Math.abs((window.scrollY || 0)) < 30 && !document.querySelector('.cc-fb-btn:not(.is-wide)')) return;
+    fab.classList.remove('is-wide');
+    window.removeEventListener('scroll', shrink, true);
+  };
+  window.addEventListener('scroll', shrink, { capture: true, passive: true });
 
   let dlg = null;
   let openedAt = 0;

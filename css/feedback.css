@@ -52,3 +52,13 @@ dialog.cc-fb-dialog::-webkit-scrollbar{display:none}
 .cc-fb-review-txt strong{font-size:15px;line-height:1.2}
 .cc-fb-review-txt span{font-size:13px;letter-spacing:2px;color:#e0a526;line-height:1}
 .cc-fb-rgpd{margin:12px 0 0;font-size:12px;text-align:center;color:#792b40a0}
+
+/* pastille « Votre avis » (texte visible au départ, réduite en rond au premier défilement) */
+.cc-fb-btn{width:auto;min-width:44px;gap:0;padding:0 13px;grid-auto-flow:column;transition:padding .25s ease,gap .25s ease}
+.cc-fb-btn svg{flex:none}
+.cc-fb-label{display:inline-block;max-width:0;overflow:hidden;white-space:nowrap;font-size:15px;font-weight:700;opacity:0;transition:max-width .25s ease,opacity .2s ease}
+.cc-fb-btn.is-wide{gap:8px;padding:0 16px 0 13px}
+.cc-fb-btn.is-wide .cc-fb-label{max-width:120px;opacity:1}
+.cc-fb-btn:not(.is-wide){width:44px;padding:0}
+@media (prefers-reduced-motion:reduce){.cc-fb-btn,.cc-fb-label{transition:none}}
+.cc-fb-btn{border-radius:999px}
