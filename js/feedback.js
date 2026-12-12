@@ -61,7 +61,7 @@
             <textarea name="message" rows="4" maxlength="${MAX_CHARS}" placeholder="Dites-nous ce qui s'est passé ou ce que vous aimeriez voir…"></textarea>
           </label>
           <div class="cc-fb-row">
-            <label class="cc-fb-field"><span>Votre prénom <em>(facultatif)</em></span><input type="text" name="name" maxlength="80" autocomplete="given-name"></label>
+            <label class="cc-fb-field"><span>Votre prénom <em>(obligatoire)</em></span><input type="text" name="name" maxlength="80" autocomplete="given-name"></label>
             <label class="cc-fb-field"><span>Heure de la visite <em>(facultatif)</em></span><input type="text" name="visit" maxlength="80" placeholder="Ex. : aujourd'hui vers 14 h"></label>
           </div>
           <input class="cc-fb-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -102,6 +102,11 @@
       if (message.length < 5) {
         setStatus('Merci d’écrire votre message.');
         form.message.focus();
+        return;
+      }
+      if (!form.name.value.trim()) {
+        setStatus('Merci d’indiquer votre prénom.');
+        form.name.focus();
         return;
       }
       // robot : champ piège rempli ou envoi trop rapide → on fait semblant de réussir
