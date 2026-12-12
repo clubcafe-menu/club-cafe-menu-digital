@@ -5256,3 +5256,17 @@ html body .home.home .nav button { height: 58px; min-height: 58px; grid-template
 html body .home.home .nav button svg { width: 26px; height: 26px; }
 html body .home.home .nav button.active::before { top: 3px; width: 54px; height: 32px; }
 html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
+
+/* Pastille « extra » sur les cartes produits (remplace l'ancien libellé « À découvrir ») */
+.product:not(.offer-card) .product-label,
+.home > #products:not(.offers-grid):not(.cc-grouped) .product .product-label {
+  background: #f6e8d6 !important;
+  color: #792039 !important;
+  backdrop-filter: none !important;
+  padding: 5px 11px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.2px;
+  border-radius: 999px !important;
+  box-shadow: 0 1px 3px rgba(60, 10, 25, 0.18);
+}
