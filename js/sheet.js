@@ -96,7 +96,7 @@
       seen.add(id);
       const desc = text(r.desc);
       // cat = boutique : produit de « La Boutique » (ni catégorie, ni recherche) ; colonnes name, desc, price, img
-      if (cat === 'boutique') { out.shop.push({ fr: name, desc, price: text(r.price), img: cleanUrl(r.img) }); continue; }
+      if (cat === 'boutique') { out.shop.push({ fr: name, desc, detail: text(r.detail), price: text(r.price), img: cleanUrl(r.img) }); continue; }
       const p = {
         id, cat, name,
         price: text(r.price) || 'Prix en café',
