@@ -1528,7 +1528,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     const b = e.target.closest('[data-shop]');
     if (!b) return;
     const g = goods[+b.dataset.shop];
-    dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button><img src="${g.img}" alt="${g.fr}"><h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p><p>Illustration et prix provisoire. Disponibilité à confirmer en café.</p>`;
+    dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button><img src="${g.img}" alt="${g.fr}"><h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p>${g.detail ? `<p>${g.detail}</p>` : ''}`;
     dialog.querySelector('button').onclick = () => dialog.close();
     dialog.showModal();
   });
@@ -1540,7 +1540,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   const shopFallbackImg = goods[0].img;
   function useShop(list) {
     const next = Array.isArray(list)
-      ? list.map((g) => ({ fr: safe(g.fr), desc: safe(g.desc || ''), price: safe(g.price || ''), img: safe(g.img || shopFallbackImg) }))
+      ? list.map((g) => ({ fr: safe(g.fr), desc: safe(g.desc || ''), detail: safe(g.detail || ''), price: safe(g.price || ''), img: safe(g.img || shopFallbackImg) }))
       : [];
     goods.length = 0;
     Array.prototype.push.apply(goods, next.length ? next : shopDefaults);
