@@ -5264,8 +5264,8 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
   background: #fff3e2 !important;
   color: #6a1530 !important;
   backdrop-filter: none !important;
-  padding: 7px 15px !important;
-  font-size: clamp(14px, calc(var(--cw, 300px) * 0.05), 17px) !important;
+  padding: 5px 12px !important;
+  font-size: clamp(12px, calc(var(--cw, 300px) * 0.042), 14px) !important;
   font-weight: 850 !important;
   letter-spacing: 0.3px;
   line-height: 1.25 !important;
