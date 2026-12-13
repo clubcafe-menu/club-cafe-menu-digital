@@ -183,13 +183,21 @@ function ccSubTabs(cat) {
 // descend en douceur jusqu'au début de la liste des produits (sous la barre collante des catégories)
 /* Barre collante (catégories + filtre) : se cache quand on descend, réapparaît dès qu'on remonte. */
 let ccBarKeepUntil = 0;
+let ccBarLock = false; // vrai après un changement de catégorie : la barre ne revient que si l'utilisateur remonte lui-même
 (() => {
   // la barre est créée plus bas dans ce fichier : on la cherche au moment du défilement
   let bar = null,
     lastY = window.scrollY,
     ticking = false;
   const getBar = () => bar || (bar = document.querySelector('.cc-sticky-controls'));
-  const show = () => getBar()?.classList.remove('cc-bar-hidden');
+  let lastInput = 0;
+  ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown'].forEach((t) =>
+    addEventListener(t, () => (lastInput = Date.now()), { passive: true, capture: true }),
+  );
+  const show = () => {
+    ccBarLock = false;
+    getBar()?.classList.remove('cc-bar-hidden');
+  };
   const update = () => {
     ticking = false;
     const b = getBar();
@@ -200,6 +208,14 @@ let ccBarKeepUntil = 0;
       // défilement automatique vers la liste (clic sur une catégorie / sous-catégorie) : la barre de filtre reste rangée
       b.classList.add('cc-bar-hidden');
       lastY = y;
+      return;
+    }
+    if (ccBarLock) {
+      // changement de catégorie : on ignore les décalages automatiques de la page ; seul un geste réel vers le haut (ou en haut de page) la rouvre
+      b.classList.add('cc-bar-hidden');
+      const byUser = Date.now() - lastInput < 500;
+      if (byUser && (y < 120 || dy < -8)) show();
+      else if (Math.abs(dy) > 8 || !byUser) lastY = y;
       return;
     }
     if (y < 120) show(); // en haut de page
@@ -234,6 +250,8 @@ function ccScrollToList() {
   const top = window.scrollY + target.getBoundingClientRect().top - offset;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   ccBarKeepUntil = Date.now() + 1400;
+  ccBarLock = true;
+  document.querySelector('.cc-sticky-controls')?.classList.add('cc-bar-hidden');
   window.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
 }
 let ccSub = '',
