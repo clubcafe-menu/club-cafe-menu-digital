@@ -26,7 +26,7 @@
  function show(mode){
   if(visible||standalone()||dismissed())return;
   if(mode==='native'){text.textContent='Ajoutez la carte à votre écran d’accueil.';action.hidden=false}
-  else if(mode==='ios'){text.innerHTML='Touchez '+SHARE+' Partager, puis « Sur l’écran d’accueil ».';action.hidden=true}
+  else if(mode==='ios'){text.textContent='Ajoutez la carte à votre écran d’accueil.';action.hidden=false}
   else{text.textContent='Ouvrez ce lien dans Safari ou Chrome pour installer l’application.';action.hidden=true}
   visible=true;
   banner.hidden=false;
@@ -52,8 +52,33 @@
   clearTimeout(timer);
   hide();
  });
+ let guide=null;
+ function openGuide(){
+  if(!guide){
+   guide=document.createElement('div');
+   guide.className='cc-install-guide';
+   guide.setAttribute('role','dialog');
+   guide.setAttribute('aria-modal','true');
+   guide.setAttribute('aria-label','Installer Club Café');
+   guide.hidden=true;
+   guide.innerHTML='<div class="cc-install-guide-card"><strong>Installer Club Café</strong><ol>'
+    +'<li>Touchez le bouton Partager '+SHARE+' de Safari.</li>'
+    +'<li>Faites défiler, puis touchez « Sur l’écran d’accueil ».</li>'
+    +'<li>Touchez « Ajouter » : l’icône apparaît sur votre écran.</li></ol>'
+    +'<button type="button" class="cc-install-btn" data-guide-ok>Compris</button></div>';
+   document.body.appendChild(guide);
+   guide.addEventListener('click',e=>{
+    if(e.target===guide||e.target.closest('[data-guide-ok]')){
+     guide.hidden=true;
+     store.set(Date.now()+SNOOZE);
+     hide();
+    }
+   });
+  }
+  guide.hidden=false;
+ }
  action.addEventListener('click',async()=>{
-  if(!deferred)return;
+  if(!deferred){if(ios&&!inApp)openGuide();return}
   const ev=deferred;deferred=null;
   hide();
   try{
