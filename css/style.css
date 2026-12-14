@@ -5300,3 +5300,10 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
 .cc-install-guide-card li + li { margin-top: 8px; }
 .cc-install-guide-card .cc-install-share { vertical-align: -2px; color: #792039; }
 .cc-install-guide-card .cc-install-btn { width: 100%; min-height: 46px; font-size: 15px; }
+
+/* Carrousel : l'échelle et l'opacité sont pilotées image par image par le JS pendant le glissement.
+   Une transition CSS par-dessus relançait une animation de 250 ms à chaque image (tremblement sur iPhone). */
+.home > #products:not(.offers-grid):not(.cc-grouped) .product,
+.home > #products.offers-grid:not(.cc-grouped) .offer-card {
+  transition: box-shadow 0.24s ease, transform 0.23s ease;
+}
