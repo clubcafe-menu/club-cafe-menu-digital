@@ -1203,6 +1203,8 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
       cards.forEach((c) => {
         c.style.removeProperty('--s');
         c.style.removeProperty('--o');
+        delete c.dataset.ccS;
+        delete c.dataset.ccO;
       });
       return;
     }
@@ -1210,9 +1212,18 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
       mid = r.left + r.width / 2;
     cards.forEach((c) => {
       const b = c.getBoundingClientRect(),
-        d = Math.min(1, Math.abs(b.left + b.width / 2 - mid) / (b.width * 1.1));
-      c.style.setProperty('--s', (1 - d * 0.16).toFixed(3));
-      c.style.setProperty('--o', (1 - d * 0.45).toFixed(3));
+        // offsetWidth = largeur sans l'échelle appliquée : évite la boucle (échelle → largeur → échelle) qui faisait trembler la carte sur iPhone
+        d = Math.min(1, Math.abs(b.left + b.width / 2 - mid) / (c.offsetWidth * 1.1)),
+        sv = (1 - d * 0.16).toFixed(3),
+        ov = (1 - d * 0.45).toFixed(3);
+      if (c.dataset.ccS !== sv) {
+        c.dataset.ccS = sv;
+        c.style.setProperty('--s', sv);
+      }
+      if (c.dataset.ccO !== ov) {
+        c.dataset.ccO = ov;
+        c.style.setProperty('--o', ov);
+      }
     });
   }
   const req = () => {
