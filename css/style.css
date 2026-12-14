@@ -5274,3 +5274,29 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
   box-shadow: 0 2px 8px rgba(40, 5, 18, 0.35);
 }
 }
+
+/* Guide d'installation iPhone (le bouton « Installer » ouvre ces étapes : iOS n'autorise pas l'installation automatique) */
+.cc-install-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: rgba(40, 10, 20, 0.5);
+}
+.cc-install-guide[hidden] { display: none; }
+.cc-install-guide-card {
+  width: min(100%, 460px);
+  padding: 20px 18px 18px;
+  border-radius: 22px;
+  background: #fff8ee;
+  color: #792039;
+  box-shadow: 0 14px 40px rgba(40, 10, 20, 0.35);
+}
+.cc-install-guide-card strong { display: block; font-size: 19px; margin-bottom: 10px; }
+.cc-install-guide-card ol { margin: 0 0 16px; padding-left: 22px; font-size: 15px; line-height: 1.5; color: #4a2a33; }
+.cc-install-guide-card li + li { margin-top: 8px; }
+.cc-install-guide-card .cc-install-share { vertical-align: -2px; color: #792039; }
+.cc-install-guide-card .cc-install-btn { width: 100%; min-height: 46px; font-size: 15px; }
