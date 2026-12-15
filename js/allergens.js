@@ -11,8 +11,29 @@ function ccAllergenDateState(v) {
   if (CC_AL_MAX_AGE_DAYS > 0 && days > CC_AL_MAX_AGE_DAYS) return 'expired';
   return 'ok';
 }
+// Tolère les écritures courantes de la feuille (accents, espaces, singulier/pluriel) : « crustacés » → crustaces, « fruits à coque » → fruits-a-coque, « œuf » → oeufs…
+// Un mot qui ne correspond à aucun allergène reste inconnu et la fiche reste « À vérifier ».
+const CC_AL_ALIAS = {
+  gluten: 'gluten', cereale: 'gluten', cereales: 'gluten',
+  crustace: 'crustaces', crustaces: 'crustaces',
+  oeuf: 'oeufs', oeufs: 'oeufs', 'oeuf-s': 'oeufs',
+  poisson: 'poissons', poissons: 'poissons',
+  arachide: 'arachides', arachides: 'arachides', cacahuete: 'arachides', cacahuetes: 'arachides',
+  soja: 'soja', lait: 'lait',
+  'fruit-a-coque': 'fruits-a-coque', 'fruits-a-coque': 'fruits-a-coque', 'fruit-a-coques': 'fruits-a-coque', 'fruits-a-coques': 'fruits-a-coque', 'fruits-coque': 'fruits-a-coque',
+  celeri: 'celeri', moutarde: 'moutarde',
+  sesame: 'sesame', 'graines-de-sesame': 'sesame',
+  sulfite: 'sulfites', sulfites: 'sulfites', so2: 'sulfites', 'anhydride-sulfureux': 'sulfites', 'anhydride-sulfureux-et-sulfites': 'sulfites',
+  lupin: 'lupin',
+  mollusque: 'mollusques', mollusques: 'mollusques',
+  aucun: 'aucun', aucune: 'aucun'
+};
+function ccAlCanon(tok) {
+  const k = String(tok).trim().toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s_’']+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  return Object.prototype.hasOwnProperty.call(CC_AL_ALIAS, k) ? CC_AL_ALIAS[k] : k;
+}
 function ccAllergenData(p) {
-  const parse = v => typeof v === 'string' && v.trim() ? v.trim().toLowerCase().split(/\s*[,;|]\s*/) : [];
+  const parse = v => typeof v === 'string' && v.trim() ? v.trim().split(/\s*[,;|]\s*/).map(ccAlCanon) : [];
   const a = parse(p.allergens), t = parse(p.traces), valid = new Set(ccAllergens.map(x=>x[0]));
   const explicit = v => typeof v === 'string' && v.trim() !== '';
   const known = x => x.every(k=>valid.has(k)) || (x.length===1 && x[0]==='aucun');
