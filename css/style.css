@@ -5308,3 +5308,36 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
 .home > #products.offers-grid:not(.cc-grouped) .offer-card {
   transition: box-shadow 0.24s ease, transform 0.23s ease;
 }
+
+/* Ouverture douce des fenêtres (filtre allergènes, avis, photo, boutique) : fondu + léger glissement.
+   Les propriétés « translate » / « scale » sont indépendantes de « transform », donc le positionnement existant n'est pas touché. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.cc-alf-dialog[open],
+  dialog.cc-fb-dialog[open] {
+    animation: cc-sheet-in 0.3s cubic-bezier(0.22, 0.8, 0.22, 1) backwards;
+  }
+  dialog.cc-photo-dialog[open],
+  dialog.cc-shop-dialog[open] {
+    animation: cc-pop-in 0.26s cubic-bezier(0.22, 0.8, 0.22, 1) backwards;
+  }
+  dialog[open]::backdrop {
+    animation: cc-backdrop-in 0.26s ease-out backwards;
+  }
+}
+@keyframes cc-sheet-in {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+  }
+}
+@keyframes cc-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes cc-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
