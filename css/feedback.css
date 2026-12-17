@@ -62,3 +62,4 @@ dialog.cc-fb-dialog::-webkit-scrollbar{display:none}
 .cc-fb-btn:not(.is-wide){width:44px;padding:0}
 @media (prefers-reduced-motion:reduce){.cc-fb-btn,.cc-fb-label{transition:none}}
 .cc-fb-btn{border-radius:999px}
+.cc-fb-btn{display:flex;align-items:center;justify-content:center}
