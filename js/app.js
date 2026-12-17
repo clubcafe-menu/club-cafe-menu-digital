@@ -51,7 +51,7 @@ function renderChips() {
       }),
   );
 }
-function ccCards(list) {
+function ccCards(list, carousel = false) {
   // les produits épuisés passent en fin de liste (ordre d'origine conservé dans chaque groupe)
   list = [...list.filter((p) => !p.soldout), ...list.filter((p) => p.soldout)];
   return list
@@ -60,6 +60,7 @@ function ccCards(list) {
         ? `<button class="product offer-card${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Découvrir ${safe(p.name)}"><span class="offer-badge">✦ ${safe(p.badge)}</span><div class="offer-photos"><img src="${p.img}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144" onerror="this.onerror=null;this.src='${photo.capp}'"><img src="${p.second}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144" onerror="this.onerror=null;this.src='${photo.capp}'"></div><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="offer-bottom"><span class="price">${safe(p.price)}</span><span class="offer-view" aria-hidden="true">↗</span></span><span class="offer-disclaimer">${ccIsDemo(p) ? 'Prix fictif · Démonstration' : p.official ? 'Offre officielle · Prix en café' : 'Prix à confirmer en café'}</span></button>`
         : `<button class="product${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Voir ${safe(p.name)}${p.soldout ? ' (épuisé)' : ''}">${p.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img src="${p.img}" alt="${safe(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="180" height="180" onerror="this.onerror=null;this.src='${p.fallbackImg || photo.capp}'"><span class="product-label">${p.cat === 'menus' ? 'Formule' : p.cat === 'cafes' ? 'Café' : p.cat === 'desserts' ? 'Pause sucrée' : p.cat === 'froids' ? 'Boisson fraîche' : 'À découvrir'}</span><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="price">${safe(p.price)}</span><span class="view" aria-hidden="true">↗</span></button>`,
     )
+    .map((card) => carousel ? `<div class="cc-carousel-slot">${card}</div>` : card)
     .join('');
 }
 // Seules les offres d'exemple de data.js (secours hors ligne) sont des démonstrations ; les offres de la feuille sont réelles.
@@ -343,7 +344,7 @@ function renderProducts() {
   products.innerHTML = list.length
     ? grouped
       ? ccGroups(list)
-      : ccCards(list)
+      : ccCards(list, true)
     : ccAlOn()
       ? '<p class="empty cc-empty">Aucun produit confirmé sans ces allergènes dans cette vue.</p>'
       : !grouped && ccSubFixed[selected]
@@ -1197,41 +1198,42 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
 
 (() => {
   const box = document.getElementById('products');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let raf = 0;
+  let slots = [];
   const car = () => !box.classList.contains('cc-grouped');
   function update() {
     raf = 0;
-    const cards = box.querySelectorAll(':scope>.product');
-    if (!car()) {
-      cards.forEach((c) => {
-        c.style.removeProperty('--s');
-        c.style.removeProperty('--o');
-      });
-      return;
-    }
-    const r = box.getBoundingClientRect(),
-      mid = r.left + r.width / 2;
-    cards.forEach((c) => {
-      const b = c.getBoundingClientRect(),
-        d = Math.min(1, Math.abs(b.left + b.width / 2 - mid) / (b.width * 1.1));
-      c.style.setProperty('--s', (1 - d * 0.16).toFixed(3));
-      c.style.setProperty('--o', (1 - d * 0.45).toFixed(3));
+    if (!car()) return;
+    const r = box.getBoundingClientRect();
+    const mid = r.left + box.clientLeft + box.clientWidth / 2;
+    // Mesurer le support fixe, jamais la carte déjà transformée.
+    // Toutes les lectures précèdent les écritures pour éviter les recalculs en boucle.
+    const values = slots.map((slot) => {
+      const b = slot.getBoundingClientRect();
+      const d = reduced.matches || !b.width ? 0 : Math.min(1, Math.abs(b.left + b.width / 2 - mid) / (b.width * 1.1));
+      return [(1 - d * 0.16).toFixed(3), (1 - d * 0.45).toFixed(3)];
+    });
+    slots.forEach((slot, i) => {
+      const card = slot.firstElementChild;
+      const [scale, opacity] = values[i];
+      if (card.style.getPropertyValue('--s') !== scale) card.style.setProperty('--s', scale);
+      if (card.style.getPropertyValue('--o') !== opacity) card.style.setProperty('--o', opacity);
     });
   }
   const req = () => {
     if (!raf) raf = requestAnimationFrame(update);
   };
+  function refresh() {
+    slots = Array.from(box.querySelectorAll(':scope > .cc-carousel-slot'));
+    if (car()) box.scrollTo({ left: 0, behavior: 'instant' });
+    req();
+  }
   box.addEventListener('scroll', req, { passive: true });
   addEventListener('resize', req, { passive: true });
-  new MutationObserver(() => {
-    if (car()) {
-      box.style.scrollBehavior = 'auto';
-      box.scrollLeft = 0;
-      box.style.scrollBehavior = '';
-    }
-    req();
-  }).observe(box, { childList: true });
-  req();
+  reduced.addEventListener?.('change', req);
+  new MutationObserver(refresh).observe(box, { childList: true });
+  refresh();
 })();
 
 /* Geste « retour » (Android / Samsung) : ferme seulement l’écran ouvert au lieu de quitter la page. */
