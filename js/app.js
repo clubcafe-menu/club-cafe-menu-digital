@@ -57,10 +57,14 @@ function ccCards(list) {
   return list
     .map((p, i) =>
       p.cat === 'offres'
-        ? `<button class="product offer-card${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Découvrir ${safe(p.name)}"><span class="offer-badge">✦ ${safe(p.badge)}</span><div class="offer-photos"><img src="${p.img}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144" onerror="this.onerror=null;this.src='${photo.capp}'"><img src="${p.second}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144" onerror="this.onerror=null;this.src='${photo.capp}'"></div><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="offer-bottom"><span class="price">${safe(p.price)}</span><span class="offer-view" aria-hidden="true">↗</span></span><span class="offer-disclaimer">${p.official ? 'Offre officielle · Prix en café' : 'Prix fictif · Démonstration'}</span></button>`
+        ? `<button class="product offer-card${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Découvrir ${safe(p.name)}"><span class="offer-badge">✦ ${safe(p.badge)}</span><div class="offer-photos"><img src="${p.img}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144" onerror="this.onerror=null;this.src='${photo.capp}'"><img src="${p.second}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144" onerror="this.onerror=null;this.src='${photo.capp}'"></div><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="offer-bottom"><span class="price">${safe(p.price)}</span><span class="offer-view" aria-hidden="true">↗</span></span><span class="offer-disclaimer">${ccIsDemo(p) ? 'Prix fictif · Démonstration' : p.official ? 'Offre officielle · Prix en café' : 'Prix à confirmer en café'}</span></button>`
         : `<button class="product${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Voir ${safe(p.name)}${p.soldout ? ' (épuisé)' : ''}">${p.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img src="${p.img}" alt="${safe(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="180" height="180" onerror="this.onerror=null;this.src='${p.fallbackImg || photo.capp}'"><span class="product-label">${p.cat === 'menus' ? 'Formule' : p.cat === 'cafes' ? 'Café' : p.cat === 'desserts' ? 'Pause sucrée' : p.cat === 'froids' ? 'Boisson fraîche' : 'À découvrir'}</span><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="price">${safe(p.price)}</span><span class="view" aria-hidden="true">↗</span></button>`,
     )
     .join('');
+}
+// Seules les offres d'exemple de data.js (secours hors ligne) sont des démonstrations ; les offres de la feuille sont réelles.
+function ccIsDemo(p) {
+  return /exemple/i.test(String(p.badge || ''));
 }
 function ccNormalize(v) {
   return String(v || '')
@@ -298,7 +302,7 @@ function renderProducts() {
     ccAlHidden = before.length - list.length - ccAlUnknown.length; // contiennent l'allergène (ou des traces)
   }
   document.getElementById('listTitle').textContent =
-    selected === 'menus' ? 'Les menus' : cats.find((c) => c.id === selected).name;
+    selected === 'menus' ? 'Les menus' : cats.find((c) => c.id === selected)?.name || selected;
   document.querySelector('.eyebrow').textContent =
     selected === 'offres'
       ? 'Offres gourmandes'
@@ -389,7 +393,7 @@ function detailHTML(p, m = false) {
   return ccDetailSteps.reduce((html, step) => step(html, p, m), ccDetailBase(p, m));
 }
 function ccDetailBase(p, mobile = false) {
-  return `<div class="detailtop"><div class="detailactions"><button class="outline" data-back aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><span class="outline" aria-hidden="true">♡</span></div><img class="heroimage" src="${p.img}" alt="${safe(p.name)}" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='${p.fallbackImg || photo.capp}'"></div><div class="detailbody"><span class="tag">${p.cat === 'offres' ? '✦ Offre de démonstration' : '✦ Club Café'}</span><div class="detailheading"><h1>${safe(p.name)}</h1><span class="pricepill">${safe(p.price)}</span></div><div class="detail-divider"></div><p class="detail-intro">Une pause à savourer</p><h2>À découvrir</h2><p class="description">${safe(p.detail)}</p><div class="specs">${p.extra ? `<span class="spec">${safe(p.extra)}</span>` : ''}<span class="spec">${safe(cats.find((c) => c.id === p.cat)?.name || '')}</span></div><p class="footerline">${p.cat === 'offres' ? 'Offre fictive : composition et prix uniquement illustratifs.' : 'Noms et recettes d’après les cartes Club Café. Photos illustratives non contractuelles ; allergènes, disponibilité et tarifs à confirmer en café.'}</p></div>`;
+  return `<div class="detailtop"><div class="detailactions"><button class="outline" data-back aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><span class="outline" aria-hidden="true">♡</span></div><img class="heroimage" src="${p.img}" alt="${safe(p.name)}" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='${p.fallbackImg || photo.capp}'"></div><div class="detailbody"><span class="tag">${p.cat === 'offres' && ccIsDemo(p) ? '✦ Offre de démonstration' : '✦ Club Café'}</span><div class="detailheading"><h1>${safe(p.name)}</h1><span class="pricepill">${safe(p.price)}</span></div><div class="detail-divider"></div><p class="detail-intro">Une pause à savourer</p><h2>À découvrir</h2><p class="description">${safe(p.detail)}</p><div class="specs">${p.extra ? `<span class="spec">${safe(p.extra)}</span>` : ''}<span class="spec">${safe(cats.find((c) => c.id === p.cat)?.name || '')}</span></div><p class="footerline">${p.cat === 'offres' && ccIsDemo(p) ? 'Offre fictive : composition et prix uniquement illustratifs.' : 'Noms et recettes d’après les cartes Club Café. Photos illustratives non contractuelles ; allergènes, disponibilité et tarifs à confirmer en café.'}</p></div>`;
 }
 let ccReturnFocus = null;
 // Toucher fiable : agit dès que le doigt se lève (sans attendre « click », qui peut être perdu si le doigt bouge un peu
@@ -1142,27 +1146,25 @@ document.querySelector('.home .nav').addEventListener(
   true,
 );
 
-// Prix provisoires en euros, à modifier ici avant publication.
-const ccHotPrices = {
-  304: { M: 3.1, L: 3.7 },
-  305: { M: 4.1, L: 4.7 },
-  306: { M: 4.1, L: 4.7 },
-  307: { M: 4.7, L: 5.3 },
-  308: { M: 4.4, L: 5 },
-  309: { M: 4.1, L: 4.7 },
-  310: { M: 4.7, L: 5.3 },
-  311: { M: 5.1, L: 5.7 },
-  312: { M: 5.1, L: 5.7 },
-  313: { M: 3.5, L: 4.1 },
+// Tailles : colonnes « price_m » et « price_l » de la feuille Produits (ex. 4,10 ou 4.10 ou 4,10 €).
+// Une seule colonne remplie = un seul bouton ; les deux vides = pas de choix de taille.
+const ccParsePrice = (v) => {
+  const m = /(\d+(?:[.,]\d{1,2})?)/.exec(String(v == null ? '' : v));
+  const n = m ? Number(m[1].replace(',', '.')) : NaN;
+  return n > 0 ? n : null;
 };
 const ccSizeMoney = (n) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n);
 ccDetailSteps.push((html, p) => {
-  const prices = ccHotPrices[p.id];
-  if (!prices || !['cafes', 'gourmands'].includes(p.cat)) return html;
+  const prices = {};
+  const m = ccParsePrice(p.price_m),
+    l = ccParsePrice(p.price_l);
+  if (m) prices.M = m;
+  if (l) prices.L = l;
+  if (!Object.keys(prices).length) return html;
   const sizes = Object.keys(prices);
   const chosen = sizes.includes('M') ? 'M' : sizes[0];
   const labels = { M: 'Moyen', L: 'Grand' };
-  const section = `<section class="cc-sizes"><h2>Choisissez votre taille</h2><div class="cc-size-grid" role="group" aria-label="Tailles">${sizes.map((k) => `<button type="button" class="cc-size" aria-pressed="${k === chosen}" data-size-price="${prices[k]}"><svg width="${{ M: 25, L: 30 }[k]}" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h15v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM18 9h2a2 2 0 0 1 0 4h-2M7 3v2m5-2v2"/></svg><strong>${k}</strong><span>${labels[k]}</span><b>${ccSizeMoney(prices[k])}</b></button>`).join('')}</div><p class="cc-size-note">Tailles et prix provisoires · À confirmer en café</p></section>`;
+  const section = `<section class="cc-sizes"><h2>Choisissez votre taille</h2><div class="cc-size-grid" role="group" aria-label="Tailles">${sizes.map((k) => `<button type="button" class="cc-size" aria-pressed="${k === chosen}" data-size-price="${prices[k]}"><svg width="${{ M: 25, L: 30 }[k]}" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h15v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM18 9h2a2 2 0 0 1 0 4h-2M7 3v2m5-2v2"/></svg><strong>${k}</strong><span>${labels[k]}</span><b>${ccSizeMoney(prices[k])}</b></button>`).join('')}</div><p class="cc-size-note">Tailles et prix à confirmer en café</p></section>`;
   return html
     .replace(/(<span class="pricepill">)[^<]*(<\/span>)/, `$1${ccSizeMoney(prices[chosen])}$2`)
     .replace('<div class="detail-divider"></div>', section + '<div class="detail-divider"></div>');
