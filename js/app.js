@@ -464,7 +464,8 @@ function showItem(p, openMobile = false) {
     enhanceDetailMotion(d);
   }
   if (openMobile && mobileViewport) {
-    if (!m.classList.contains('open')) ccReturnFocus = document.activeElement;
+    const wasOpen = m.classList.contains('open'); // fiche déjà ouverte : on change de produit sans rejouer l'animation d'entrée
+    if (!wasOpen) ccReturnFocus = document.activeElement;
     m.innerHTML = detailHTML(p, true);
     ccFastTap(m.querySelector('[data-back]'), () => {
       // Retour d'une seule étape : produit précédent, ou fermeture de la fiche (immédiat, sans attendre popstate)
@@ -478,7 +479,8 @@ function showItem(p, openMobile = false) {
     document.body.style.overflow = 'hidden';
     m.scrollTop = 0;
     m.querySelector('[data-back]').focus({ preventScroll: true });
-    enhanceDetailMotion(m);
+    if (wasOpen) m.classList.remove('fx-detail-enter');
+    else enhanceDetailMotion(m);
   }
 }
 function enhanceDetailMotion(node) {
