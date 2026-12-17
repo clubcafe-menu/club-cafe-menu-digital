@@ -1105,7 +1105,7 @@ button {
   overflow-y: auto;
   visibility: hidden;
   pointer-events: none;
-  transform: translateX(105%);
+  transform: translateY(100%);
 }
 
 .mobileDetail.open {
@@ -1940,7 +1940,7 @@ input:focus-visible {
 }
 
 .mobileDetail.open {
-  transform: translateX(0) !important;
+  transform: translateY(0) !important;
 }
 
 .mobileDetail .detailtop,
