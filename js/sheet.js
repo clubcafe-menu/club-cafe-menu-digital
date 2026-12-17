@@ -110,6 +110,8 @@
       p.traces = text(r.traces);
       p.allergens_verified = isTrue(r.allergens_verified);
       p.allergens_updated = dateIso(r.allergens_updated);
+      p.price_m = text(r.price_m);   // colonnes « price_m » / « price_l » : prix des tailles Moyen / Grand (facultatif)
+      p.price_l = text(r.price_l);
       // colonne « pair » : ids des produits suggérés, ex. 300,305,412
       const pair = text(r.pair).split(/[\s,;|]+/).map(n => parseInt(n, 10)).filter(n => n > 0 && n !== id);
       if (pair.length) p.pair = pair.slice(0, 6);
