@@ -63,3 +63,10 @@ dialog.cc-fb-dialog::-webkit-scrollbar{display:none}
 @media (prefers-reduced-motion:reduce){.cc-fb-btn,.cc-fb-label{transition:none}}
 .cc-fb-btn{border-radius:999px}
 .cc-fb-btn{display:flex;align-items:center;justify-content:center}
+/* Version stable : l'icône ne bouge jamais, seule la largeur change (pas de tremblement) */
+html body .cc-fb-btn{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:138px;height:44px;padding:0 0 0 10px;overflow:hidden;box-sizing:border-box;transition:width .25s ease}
+html body .cc-fb-btn.is-wide{width:138px;gap:8px;padding:0 0 0 10px}
+html body .cc-fb-btn:not(.is-wide){width:44px;padding:0 0 0 10px;gap:8px}
+html body .cc-fb-btn svg{flex:none;width:22px;height:22px}
+html body .cc-fb-btn .cc-fb-label{max-width:none;flex:none;transition:opacity .15s ease}
+html body .cc-fb-btn:not(.is-wide) .cc-fb-label{opacity:0}
