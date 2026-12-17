@@ -20,3 +20,5 @@
 html body dialog.cc-welcome-dialog .cc-welcome-close{border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;outline-offset:0;display:grid;place-items:center;line-height:1;color:var(--cc-bordeaux)}
 html body dialog.cc-welcome-dialog .cc-welcome-confirm{border:0!important;box-shadow:none!important}
 html body dialog.cc-welcome-dialog:focus{outline:0}
+html body dialog.cc-welcome-dialog .cc-welcome-duration{align-items:center;padding-top:3px;padding-bottom:3px}
+html body dialog.cc-welcome-dialog .cc-welcome-duration strong,html body dialog.cc-welcome-dialog .cc-welcome-duration span{line-height:1;margin:0;padding:0}
