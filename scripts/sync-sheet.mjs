@@ -97,13 +97,15 @@ function readProducts(csv) {
     if (!id || !cat || !name || seen.has(id)) continue;
     seen.add(id);
     const desc = text(r.desc);
-    if (cat === 'boutique') { out.shop.push({ fr: name, desc, price: text(r.price), img: cleanUrl(r.img) }); continue; }
+    if (cat === 'boutique') { out.shop.push({ fr: name, desc, detail: text(r.detail), price: text(r.price), img: cleanUrl(r.img) }); continue; }
     const p = { id, cat, name, price: text(r.price) || 'Prix en café', desc, detail: text(r.detail) || desc, img: cleanUrl(r.img), extra: text(r.extra) };
     p.sub = text(r.sub);   // colonne « sub » : sous-catégorie (nom du bouton), ex. Muffins
     p.allergens = text(r.allergens);
     p.traces = text(r.traces);
     p.allergens_verified = isTrue(r.allergens_verified);
     p.allergens_updated = dateIso(r.allergens_updated);
+    p.price_m = text(r.price_m);   // colonnes « price_m » / « price_l » : prix des tailles Moyen / Grand (facultatif)
+    p.price_l = text(r.price_l);
     // colonne « pair » : ids des produits suggérés, ex. 300,305,412
     const pair = text(r.pair).split(/[\s,;|]+/).map(n => parseInt(n, 10)).filter(n => n > 0 && n !== id);
     if (pair.length) p.pair = pair.slice(0, 6);
