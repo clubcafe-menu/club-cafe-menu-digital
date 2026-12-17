@@ -1,0 +1,22 @@
+.cc-welcome-dialog{--cc-bordeaux:#781e3c;--cc-text:#59232f;--cc-gold:#c3a269;--cc-gold-dark:#78551d;position:fixed;inset:0;margin:auto;width:88%;max-width:420px;max-height:calc(100dvh - 32px);box-sizing:border-box;padding:26px 24px 24px;background:rgba(243,229,211,.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid #ffffff73;border-radius:28px;box-shadow:0 20px 60px #0003;color:var(--cc-text);font-family:inherit;text-align:center;overflow:auto;overscroll-behavior:contain}
+.cc-welcome-dialog::backdrop{background:rgba(25,12,16,.5);backdrop-filter:blur(2px)}
+.cc-welcome-dialog[open]{animation:ccWelcomeIn .35s ease-out both}
+.cc-welcome-close{position:absolute;top:8px;right:8px;width:44px;height:44px;padding:0;background:transparent;border:0;box-shadow:none;color:var(--cc-bordeaux);font-size:30px;cursor:pointer}
+.cc-welcome-logo{display:block;width:150px;max-width:50%;height:auto;margin:0 auto 20px;object-fit:contain}
+.cc-welcome-dialog:not([open]){display:none}
+#ccWelcomeTitle{margin:0 0 16px;font-size:clamp(20px,5.5vw,26px);font-weight:700;line-height:1.25;color:var(--cc-bordeaux);letter-spacing:-.4px}
+.cc-welcome-clock{display:flex;align-items:center;justify-content:center;gap:20px;margin:0 auto 16px;color:var(--cc-bordeaux)}
+.cc-welcome-clock svg{width:36px;height:36px}.cc-welcome-clock span{width:40px;height:1.5px;background:var(--cc-gold);border-radius:2px}
+.cc-welcome-intro{margin:0 0 16px;font-size:15px;font-weight:400;line-height:1.6;color:var(--cc-text)}
+.cc-welcome-duration{display:flex;align-items:baseline;justify-content:center;gap:9px;width:90%;box-sizing:border-box;margin:0 auto;padding:8px 16px;background:var(--cc-bordeaux);color:white;border:0;border-radius:50px;box-shadow:none}.cc-welcome-duration strong{font-size:46px;font-weight:700;line-height:1.15}.cc-welcome-duration span{font-size:26px;font-weight:500}
+.cc-welcome-period{margin:10px 0 24px;font-size:14px;font-weight:500;line-height:1.5;color:var(--cc-gold-dark)}
+.cc-welcome-note{margin:0 0 20px;padding:0 0 0 16px;border:0;border-left:2px solid var(--cc-gold);background:transparent;font-size:15px;font-weight:400;line-height:1.76;text-align:left;letter-spacing:normal;word-spacing:normal;color:var(--cc-text)}
+.cc-welcome-thanks{margin:0 0 18px;font-size:13px;font-weight:400;line-height:1.6;color:var(--cc-gold-dark)}
+.cc-welcome-confirm{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;padding:13px 14px;box-sizing:border-box;background:var(--cc-bordeaux);color:white;border:0;border-radius:50px;box-shadow:none;line-height:1.4;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}.cc-welcome-confirm span{font-size:24px;line-height:1}
+.cc-welcome-dialog button:focus-visible{outline:2px solid var(--cc-gold-dark);outline-offset:3px}html.cc-welcome-locked,html.cc-welcome-locked body{overflow:hidden}
+@keyframes ccWelcomeIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@media(max-height:740px){.cc-welcome-dialog{padding:20px 18px}.cc-welcome-logo,.cc-welcome-clock,#ccWelcomeTitle{margin-bottom:10px}.cc-welcome-period,.cc-welcome-note,.cc-welcome-thanks{margin-bottom:12px}.cc-welcome-duration strong{font-size:38px}}
+@media(prefers-reduced-motion:reduce){.cc-welcome-dialog[open]{animation:none}}
+html body dialog.cc-welcome-dialog .cc-welcome-close{border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;outline-offset:0;display:grid;place-items:center;line-height:1;color:var(--cc-bordeaux)}
+html body dialog.cc-welcome-dialog .cc-welcome-confirm{border:0!important;box-shadow:none!important}
+html body dialog.cc-welcome-dialog:focus{outline:0}

@@ -58,7 +58,7 @@ function ccCards(list) {
     .map((p, i) =>
       p.cat === 'offres'
         ? `<button class="product offer-card${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Découvrir ${safe(p.name)}"><span class="offer-badge">✦ ${safe(p.badge)}</span><div class="offer-photos"><img src="${p.img}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144" onerror="this.onerror=null;this.src='${photo.capp}'"><img src="${p.second}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144" onerror="this.onerror=null;this.src='${photo.capp}'"></div><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="offer-bottom"><span class="price">${safe(p.price)}</span><span class="offer-view" aria-hidden="true">↗</span></span><span class="offer-disclaimer">${p.official ? 'Offre officielle · Prix en café' : 'Prix fictif · Démonstration'}</span></button>`
-        : `<button class="product${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Voir ${safe(p.name)}${p.soldout ? ' (épuisé)' : ''}">${p.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img src="${p.img}" alt="${safe(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="180" height="180" onerror="this.onerror=null;this.src='${p.fallbackImg || photo.capp}'">${p.extra ? `<span class="product-label">${safe(p.extra)}</span>` : ''}<h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="price">${safe(p.price)}</span><span class="view" aria-hidden="true">↗</span></button>`,
+        : `<button class="product${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Voir ${safe(p.name)}${p.soldout ? ' (épuisé)' : ''}">${p.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img src="${p.img}" alt="${safe(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="180" height="180" onerror="this.onerror=null;this.src='${p.fallbackImg || photo.capp}'"><span class="product-label">${p.cat === 'menus' ? 'Formule' : p.cat === 'cafes' ? 'Café' : p.cat === 'desserts' ? 'Pause sucrée' : p.cat === 'froids' ? 'Boisson fraîche' : 'À découvrir'}</span><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="price">${safe(p.price)}</span><span class="view" aria-hidden="true">↗</span></button>`,
     )
     .join('');
 }
@@ -183,21 +183,13 @@ function ccSubTabs(cat) {
 // descend en douceur jusqu'au début de la liste des produits (sous la barre collante des catégories)
 /* Barre collante (catégories + filtre) : se cache quand on descend, réapparaît dès qu'on remonte. */
 let ccBarKeepUntil = 0;
-let ccBarLock = false; // vrai après un changement de catégorie : la barre ne revient que si l'utilisateur remonte lui-même
 (() => {
   // la barre est créée plus bas dans ce fichier : on la cherche au moment du défilement
   let bar = null,
     lastY = window.scrollY,
     ticking = false;
   const getBar = () => bar || (bar = document.querySelector('.cc-sticky-controls'));
-  let lastInput = 0;
-  ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown'].forEach((t) =>
-    addEventListener(t, () => (lastInput = Date.now()), { passive: true, capture: true }),
-  );
-  const show = () => {
-    ccBarLock = false;
-    getBar()?.classList.remove('cc-bar-hidden');
-  };
+  const show = () => getBar()?.classList.remove('cc-bar-hidden');
   const update = () => {
     ticking = false;
     const b = getBar();
@@ -208,14 +200,6 @@ let ccBarLock = false; // vrai après un changement de catégorie : la barre ne 
       // défilement automatique vers la liste (clic sur une catégorie / sous-catégorie) : la barre de filtre reste rangée
       b.classList.add('cc-bar-hidden');
       lastY = y;
-      return;
-    }
-    if (ccBarLock) {
-      // changement de catégorie : on ignore les décalages automatiques de la page ; seul un geste réel vers le haut (ou en haut de page) la rouvre
-      b.classList.add('cc-bar-hidden');
-      const byUser = Date.now() - lastInput < 500;
-      if (byUser && (y < 120 || dy < -8)) show();
-      else if (Math.abs(dy) > 8 || !byUser) lastY = y;
       return;
     }
     if (y < 120) show(); // en haut de page
@@ -250,8 +234,6 @@ function ccScrollToList() {
   const top = window.scrollY + target.getBoundingClientRect().top - offset;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   ccBarKeepUntil = Date.now() + 1400;
-  ccBarLock = true;
-  document.querySelector('.cc-sticky-controls')?.classList.add('cc-bar-hidden');
   window.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
 }
 let ccSub = '',
@@ -407,7 +389,7 @@ function detailHTML(p, m = false) {
   return ccDetailSteps.reduce((html, step) => step(html, p, m), ccDetailBase(p, m));
 }
 function ccDetailBase(p, mobile = false) {
-  return `<div class="detailtop"><div class="detailactions"><button class="outline" data-back aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><span class="outline" aria-hidden="true">♡</span></div><img class="heroimage" src="${p.img}" alt="${safe(p.name)}" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='${p.fallbackImg || photo.capp}'"></div><div class="detailbody"><span class="tag">${p.cat === 'offres' ? '✦ Offre de démonstration' : '✦ Club Café'}</span><div class="detailheading"><h1>${safe(p.name)}</h1><span class="pricepill">${safe(p.price)}</span></div><div class="detail-divider"></div><p class="detail-intro">Une pause à savourer</p><h2>Détails du produit</h2><p class="description">${safe(p.detail)}</p><div class="specs"><span class="spec">${safe(cats.find((c) => c.id === p.cat)?.name || '')}</span></div><p class="footerline">${p.cat === 'offres' ? 'Offre fictive : composition et prix uniquement illustratifs.' : 'Noms et recettes d’après les cartes Club Café. Photos illustratives non contractuelles ; allergènes, disponibilité et tarifs à confirmer en café.'}</p></div>`;
+  return `<div class="detailtop"><div class="detailactions"><button class="outline" data-back aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><span class="outline" aria-hidden="true">♡</span></div><img class="heroimage" src="${p.img}" alt="${safe(p.name)}" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='${p.fallbackImg || photo.capp}'"></div><div class="detailbody"><span class="tag">${p.cat === 'offres' ? '✦ Offre de démonstration' : '✦ Club Café'}</span><div class="detailheading"><h1>${safe(p.name)}</h1><span class="pricepill">${safe(p.price)}</span></div><div class="detail-divider"></div><p class="detail-intro">Une pause à savourer</p><h2>À découvrir</h2><p class="description">${safe(p.detail)}</p><div class="specs">${p.extra ? `<span class="spec">${safe(p.extra)}</span>` : ''}<span class="spec">${safe(cats.find((c) => c.id === p.cat)?.name || '')}</span></div><p class="footerline">${p.cat === 'offres' ? 'Offre fictive : composition et prix uniquement illustratifs.' : 'Noms et recettes d’après les cartes Club Café. Photos illustratives non contractuelles ; allergènes, disponibilité et tarifs à confirmer en café.'}</p></div>`;
 }
 let ccReturnFocus = null;
 // Toucher fiable : agit dès que le doigt se lève (sans attendre « click », qui peut être perdu si le doigt bouge un peu
@@ -1203,8 +1185,6 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
       cards.forEach((c) => {
         c.style.removeProperty('--s');
         c.style.removeProperty('--o');
-        delete c.dataset.ccS;
-        delete c.dataset.ccO;
       });
       return;
     }
@@ -1212,18 +1192,9 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
       mid = r.left + r.width / 2;
     cards.forEach((c) => {
       const b = c.getBoundingClientRect(),
-        // offsetWidth = largeur sans l'échelle appliquée : évite la boucle (échelle → largeur → échelle) qui faisait trembler la carte sur iPhone
-        d = Math.min(1, Math.abs(b.left + b.width / 2 - mid) / (c.offsetWidth * 1.1)),
-        sv = (1 - d * 0.16).toFixed(3),
-        ov = (1 - d * 0.45).toFixed(3);
-      if (c.dataset.ccS !== sv) {
-        c.dataset.ccS = sv;
-        c.style.setProperty('--s', sv);
-      }
-      if (c.dataset.ccO !== ov) {
-        c.dataset.ccO = ov;
-        c.style.setProperty('--o', ov);
-      }
+        d = Math.min(1, Math.abs(b.left + b.width / 2 - mid) / (b.width * 1.1));
+      c.style.setProperty('--s', (1 - d * 0.16).toFixed(3));
+      c.style.setProperty('--o', (1 - d * 0.45).toFixed(3));
     });
   }
   const req = () => {
@@ -1335,6 +1306,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     shop: () => !!document.querySelector('dialog.cc-shop-dialog[open]'),
     al: () => !!document.querySelector('dialog.cc-alf-dialog[open]'),
     fb: () => !!document.querySelector('dialog.cc-fb-dialog[open]'),
+    wl: () => !!document.querySelector('dialog.cc-welcome-dialog[open]'),
     fav: () => ccOnlyFav && !home.classList.contains('nav-page-open'),
   };
   const shut = {
@@ -1344,11 +1316,12 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     shop: () => document.querySelector('dialog.cc-shop-dialog[open]')?.close(),
     al: () => document.querySelector('dialog.cc-alf-dialog[open]')?.close(),
     fb: () => document.querySelector('dialog.cc-fb-dialog[open]')?.close(),
+    wl: () => document.querySelector('dialog.cc-welcome-dialog[open]')?.close(),
     fav: () => {
       if (ccOnlyFav) ccFavBtn.click();
     },
   };
-  const was = { detail: false, page: false, dialog: false, shop: false, fav: false, al: false, fb: false };
+  const was = { detail: false, page: false, dialog: false, shop: false, fav: false, al: false, fb: false, wl: false };
   function sync(type) {
     const now = is[type]();
     if (now === was[type]) return;
@@ -1392,6 +1365,11 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     new MutationObserver(() => sync('al')).observe(alDlg, { attributes: true, attributeFilter: ['open'] });
     alDlg.addEventListener('close', () => sync('al'));
   }
+  // Message d'accueil (créé par welcome.js)
+  window.ccWatchWelcome = (d) => {
+    new MutationObserver(() => sync('wl')).observe(d, { attributes: true, attributeFilter: ['open'] });
+    d.addEventListener('close', () => sync('wl'));
+  };
   // Boîte « Votre avis » (créée à la demande par feedback.js)
   window.ccWatchFeedback = (d) => {
     new MutationObserver(() => sync('fb')).observe(d, { attributes: true, attributeFilter: ['open'] });
@@ -1557,7 +1535,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     const b = e.target.closest('[data-shop]');
     if (!b) return;
     const g = goods[+b.dataset.shop];
-    dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button><img src="${g.img}" alt="${g.fr}"><h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p>${g.detail ? `<p>${g.detail}</p>` : ''}`;
+    dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button><img src="${g.img}" alt="${g.fr}"><h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p><p>Illustration et prix provisoire. Disponibilité à confirmer en café.</p>`;
     dialog.querySelector('button').onclick = () => dialog.close();
     dialog.showModal();
   });
@@ -1569,7 +1547,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   const shopFallbackImg = goods[0].img;
   function useShop(list) {
     const next = Array.isArray(list)
-      ? list.map((g) => ({ fr: safe(g.fr), desc: safe(g.desc || ''), detail: safe(g.detail || ''), price: safe(g.price || ''), img: safe(g.img || shopFallbackImg) }))
+      ? list.map((g) => ({ fr: safe(g.fr), desc: safe(g.desc || ''), price: safe(g.price || ''), img: safe(g.img || shopFallbackImg) }))
       : [];
     goods.length = 0;
     Array.prototype.push.apply(goods, next.length ? next : shopDefaults);
