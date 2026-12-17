@@ -1264,55 +1264,6 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     }
     window.ccReopenInfo();
   };
-  // « Appuyez de nouveau sur Retour pour quitter » : une entrée d'historique « garde » sous l'accueil
-  let exitArmed = false,
-    exitTimer = 0,
-    toastEl = null,
-    toastTimer = 0;
-  function showExitToast() {
-    if (!toastEl) {
-      toastEl = document.createElement('div');
-      toastEl.setAttribute('role', 'status');
-      toastEl.textContent = 'Appuyez à nouveau sur Retour pour quitter';
-      toastEl.style.cssText =
-        'position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99999;background:rgba(40,28,20,.92);color:#fff;padding:11px 18px;border-radius:999px;font:600 14px/1.2 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none;max-width:88vw;text-align:center;transition:opacity .2s';
-      document.body.append(toastEl);
-    }
-    toastEl.style.opacity = '1';
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toastEl.style.opacity = '0'), 2000);
-  }
-  // Chrome/Android ignore les entrées d'historique ajoutées SANS geste de l'utilisateur (le retour les saute) :
-  // on ajoute donc l'entrée « garde » au premier toucher/clic/touche, pas au chargement.
-  const GUARDS = 8; // plusieurs entrées d'un coup (pendant le geste) : Chrome saute celles ajoutées plus tard sans geste
-  let guardReady = !!(history.state && history.state.cc === 'home');
-  let depth = guardReady ? 1 : 0; // nombre d'entrées « garde » sous (et y compris) la position actuelle
-  const pushGuards = (n) => {
-    for (let i = 0; i < n; i++) history.pushState({ cc: 'home' }, '');
-  };
-  const armGuard = () => {
-    if (guardReady || stack.length) return; // un écran est déjà ouvert : on attend un moment sans écran
-    guardReady = true;
-    ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => removeEventListener(t, armGuard, true));
-    history.replaceState({ cc: 'base' }, '');
-    pushGuards(GUARDS);
-    depth = GUARDS;
-  };
-  if (!guardReady) {
-    if (navigator.userActivation && navigator.userActivation.hasBeenActive) armGuard();
-    ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => addEventListener(t, armGuard, true));
-  }
-  // Au toucher suivant (geste valide), on remplit de nouveau les entrées « garde » consommées
-  addEventListener(
-    'pointerup',
-    () => {
-      if (guardReady && !stack.length && depth < GUARDS && history.state && history.state.cc === 'home') {
-        pushGuards(GUARDS - depth);
-        depth = GUARDS;
-      }
-    },
-    true,
-  );
   const baseShow = showItem;
   showItem = function (p, open) {
     if (open && ccMobileQuery.matches && md.classList.contains('open') && p && current && current.id !== p.id) {
@@ -1421,27 +1372,10 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     }
     const type = stack.pop();
     if (!type) {
-      if (depth > 0) depth--; // on vient de consommer une entrée « garde »
-      // Une page restée ouverte sans entrée d'historique (ex. « Catégories » rouverte) : on la ferme d'abord
-      if (is.page() || is.detail()) {
-        if (is.detail()) shut.detail();
-        else shut.page();
-        return;
-      }
-      // Accueil : 1er retour = message, 2e retour rapproché = on quitte la page
-      if (exitArmed) {
-        exitArmed = false;
-        clearTimeout(exitTimer);
-        history.go(-(depth + 1)); // jusqu'avant la 1re entrée : on quitte vraiment
-        try {
-          window.close();
-        } catch (e) {}
-        return;
-      }
-      exitArmed = true;
-      showExitToast();
-      clearTimeout(exitTimer);
-      exitTimer = setTimeout(() => (exitArmed = false), 2200);
+      // Une page ou une fiche restée ouverte sans entrée d'historique (ex. « Catégories » rouverte) : on la ferme.
+      // Sinon rien à faire : sur l'accueil, « Retour » quitte simplement la page, comme sur n'importe quel site.
+      if (is.detail()) shut.detail();
+      else if (is.page()) shut.page();
       return;
     }
     if (type === 'nav') {
@@ -1508,7 +1442,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   document.body.append(dialog);
   if (window.ccWatchShopDialog) window.ccWatchShopDialog(dialog);
   function draw() {
-    shop.innerHTML = `<header class="cc-shop-head"><small>L’UNIVERS CLUB CAFÉ</small><h2>La Boutique</h2><p>Prolongez l’expérience Club Café chez vous.</p><div class="cc-shop-indicators" role="group" aria-label="Pages de la boutique"></div></header><div class="cc-shop-track">${goods.map((g, i) => `<button type="button" class="cc-shop-card" data-shop="${i}"><img src="${g.img}" alt="${g.fr}"><span class="cc-shop-copy"><strong>${g.fr}</strong><small>${g.desc}</small><span class="cc-shop-price">${g.price}<i aria-hidden="true">↗</i></span></span></button>`).join('')}</div><p class="cc-shop-note">Illustrations et prix provisoires</p>`;
+    shop.innerHTML = `<header class="cc-shop-head"><small>L’UNIVERS CLUB CAFÉ</small><h2>La Boutique</h2><p>Prolongez l’expérience Club Café chez vous.</p><div class="cc-shop-indicators" role="group" aria-label="Pages de la boutique"></div></header><div class="cc-shop-track">${goods.map((g, i) => `<button type="button" class="cc-shop-card" data-shop="${i}"><img src="${g.img}" alt="${g.fr}"><span class="cc-shop-copy"><strong>${g.fr}</strong><small>${g.desc}</small><span class="cc-shop-price">${g.price}<i aria-hidden="true">↗</i></span></span></button>`).join('')}</div>${provisional ? '<p class="cc-shop-note">Illustrations et prix provisoires</p>' : ''}`;
     const track = shop.querySelector('.cc-shop-track'),
       dots = shop.querySelector('.cc-shop-indicators');
     let stops = [];
@@ -1558,7 +1492,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     const b = e.target.closest('[data-shop]');
     if (!b) return;
     const g = goods[+b.dataset.shop];
-    dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button><img src="${g.img}" alt="${g.fr}"><h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p><p>Illustration et prix provisoire. Disponibilité à confirmer en café.</p>`;
+    dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button><img src="${g.img}" alt="${g.fr}"><h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p><p>${provisional ? 'Illustration et prix provisoire. ' : ''}Disponibilité à confirmer en café.</p>`;
     dialog.querySelector('button').onclick = () => dialog.close();
     dialog.showModal();
   });
@@ -1566,12 +1500,14 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     if (e.target === dialog) dialog.close();
   });
   // Produits de la feuille « Boutique » (lue par sheet.js) ; sans feuille, les produits intégrés ci-dessus restent.
+  let provisional = true; // vrai tant que les produits intégrés ci-dessus sont affichés (illustrations et prix d'exemple)
   const shopDefaults = goods.slice();
   const shopFallbackImg = goods[0].img;
   function useShop(list) {
     const next = Array.isArray(list)
       ? list.map((g) => ({ fr: safe(g.fr), desc: safe(g.desc || ''), price: safe(g.price || ''), img: safe(g.img || shopFallbackImg) }))
       : [];
+    provisional = !next.length;
     goods.length = 0;
     Array.prototype.push.apply(goods, next.length ? next : shopDefaults);
   }

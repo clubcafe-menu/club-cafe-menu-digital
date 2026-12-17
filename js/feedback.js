@@ -100,7 +100,7 @@
       e.preventDefault();
       const message = form.message.value.trim();
       if (message.length < 5) {
-        setStatus('Merci d’écrire votre message.');
+        setStatus('Merci d’écrire votre message (5 caractères minimum).');
         form.message.focus();
         return;
       }
@@ -121,22 +121,31 @@
       }
       send.disabled = true;
       send.textContent = 'Envoi…';
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
       try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 15000);
-        // mode « no-cors » : la réponse de Google n'est pas lisible, mais l'envoi est bien effectué si le réseau répond
-        await fetch(FEEDBACK_URL, {
+        // Réponse lisible (CORS) : le script Google renvoie « ok » seulement si la ligne a bien été enregistrée.
+        const res = await fetch(FEEDBACK_URL, {
           method: 'POST',
-          mode: 'no-cors',
           body: new URLSearchParams({ type: form.type.value, message, name: form.name.value.trim(), visit: form.visit.value.trim(), website: '' }),
           signal: ctrl.signal,
         });
-        clearTimeout(timer);
-        store.set(SENT_KEY, [...recent, Date.now()]);
-        done();
+        const answer = (await res.text()).trim();
+        if (answer === 'ok') {
+          store.set(SENT_KEY, [...recent, Date.now()]);
+          done();
+        } else if (answer === 'rate_limited' || answer === 'busy') {
+          setStatus('Le service est très sollicité. Réessayez dans quelques minutes : votre message est conservé.');
+        } else if (answer === 'invalid') {
+          setStatus('Message refusé par le service. Vérifiez le texte puis réessayez.');
+        } else {
+          setStatus('Votre message n’a pas pu être enregistré. Réessayez plus tard : il est conservé.');
+        }
       } catch (err) {
-        setStatus('Envoi impossible pour le moment. Réessayez plus tard : votre message est conservé.');
+        // Réseau coupé, délai dépassé ou réponse illisible : on ne peut pas affirmer que le message est arrivé.
+        setStatus('Envoi non confirmé. Vérifiez votre connexion et réessayez : votre message est conservé.');
       } finally {
+        clearTimeout(timer);
         send.disabled = false;
         send.textContent = 'Envoyer';
       }
