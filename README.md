@@ -1,4 +1,7 @@
 # club-cafe-menu-digital
+## Tailles et prix — configuration Google Sheets
+Ajouter deux colonnes facultatives à la feuille Produits : `price_m` (taille Moyen) et `price_l` (taille Grand). Formats acceptés : `4,10`, `4.10` ou `4,10 €`. Si une seule colonne est remplie, un seul bouton de taille s'affiche ; si les deux sont vides, aucun choix de taille n'est proposé. Le prix affiché sur la carte reste celui de la colonne `price`.
+Offres : toutes les offres de la feuille sont considérées comme réelles. Seules les offres d'exemple de `js/data.js` (badge « OFFRE EXEMPLE », utilisées hors ligne) sont marquées « démonstration ». La colonne `official` = oui affiche « Offre officielle · Prix en café » ; sinon « Prix à confirmer en café ».
 ## Allergènes — configuration Google Sheets
 Ajouter quatre colonnes à la feuille Produits : `allergens`, `traces`, `allergens_verified`, `allergens_updated`.
 Utiliser les identifiants séparés par des virgules : gluten, crustaces, oeufs, poissons, arachides, soja, lait, fruits-a-coque, celeri, moutarde, sesame, sulfites, lupin, mollusques.
