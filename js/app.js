@@ -1164,7 +1164,7 @@ ccDetailSteps.push((html, p) => {
   const sizes = Object.keys(prices);
   const chosen = sizes.includes('M') ? 'M' : sizes[0];
   const labels = { M: 'Moyen', L: 'Grand' };
-  const section = `<section class="cc-sizes"><h2>Choisissez votre taille</h2><div class="cc-size-grid" role="group" aria-label="Tailles">${sizes.map((k) => `<button type="button" class="cc-size" aria-pressed="${k === chosen}" data-size-price="${prices[k]}"><svg width="${{ M: 25, L: 30 }[k]}" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h15v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM18 9h2a2 2 0 0 1 0 4h-2M7 3v2m5-2v2"/></svg><strong>${k}</strong><span>${labels[k]}</span><b>${ccSizeMoney(prices[k])}</b></button>`).join('')}</div><p class="cc-size-note">Tailles et prix à confirmer en café</p></section>`;
+  const section = `<section class="cc-sizes"><h2>Choisissez votre taille</h2><div class="cc-size-grid" role="group" aria-label="Tailles">${sizes.map((k) => `<button type="button" class="cc-size" aria-pressed="${k === chosen}" data-size-price="${prices[k]}"><strong>${k}</strong><span>${labels[k]}</span><b>${ccSizeMoney(prices[k])}</b></button>`).join('')}</div><p class="cc-size-note">Tailles et prix à confirmer en café</p></section>`;
   return html
     .replace(/(<span class="pricepill">)[^<]*(<\/span>)/, `$1${ccSizeMoney(prices[chosen])}$2`)
     .replace('<div class="detail-divider"></div>', section + '<div class="detail-divider"></div>');
