@@ -492,6 +492,16 @@ function showItem(p, openMobile = false) {
     } else enhanceDetailMotion(m);
   }
 }
+// Apparition douce d'un élément (fondu, avec léger glissement vers le haut si lift = true). Sans effet si l'utilisateur réduit les animations.
+function ccFadeIn(node, lift) {
+  if (!node || !node.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  node.animate(
+    lift
+      ? [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }]
+      : [{ opacity: 0 }, { opacity: 1 }],
+    { duration: lift ? 300 : 220, easing: 'cubic-bezier(0.22, 0.8, 0.22, 1)' },
+  );
+}
 function enhanceDetailMotion(node) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   node.classList.remove('fx-detail-enter');
@@ -762,12 +772,17 @@ if (typeof ccAlMountFilter === 'function')
     home.classList.remove('nav-page-open');
     page.innerHTML = '';
     active(hb);
+    // la carte réapparaît en fondu au lieu de surgir d'un coup
+    [...home.children].filter((c) => !c.matches('.nav')).forEach((c) => ccFadeIn(c, false));
   }
   function openPage(html, btn) {
+    const alreadyOpen = home.classList.contains('nav-page-open');
     page.innerHTML = html;
     home.classList.add('nav-page-open');
     active(btn);
-    top();
+    // la carte est masquée : on se place en haut tout de suite (plus de défilement visible sous la nouvelle page), puis la page apparaît en douceur
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    ccFadeIn(page, !alreadyOpen);
     ccFastTap(page.querySelector('.club-page-back'), () => {
       if (subFromInfo && window.ccSubBack) return window.ccSubBack();
       closePage();
@@ -1113,9 +1128,6 @@ function ccSubmitSearch() {
   }
   new MutationObserver(counts).observe(products, { childList: true });
   counts();
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('.chip,.nav button,.cc-header-action,.product') && navigator.vibrate) navigator.vibrate(8);
-  });
   window.addEventListener(
     'scroll',
     () => document.querySelector('.brand-header').classList.toggle('cc-compact', window.scrollY > 70),
