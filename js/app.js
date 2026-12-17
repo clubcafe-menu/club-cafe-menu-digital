@@ -483,8 +483,13 @@ function showItem(p, openMobile = false) {
     document.body.style.overflow = 'hidden';
     m.scrollTop = 0;
     m.querySelector('[data-back]').focus({ preventScroll: true });
-    if (wasOpen) m.classList.remove('fx-detail-enter');
-    else enhanceDetailMotion(m);
+    if (wasOpen) {
+      // changement de produit dans une fiche déjà ouverte : la fiche remonte tout en haut d'un coup (parfois > 1000 px).
+      // Un fondu très court (sans déplacement) cache ce saut, au lieu de rejouer l'animation d'entrée complète.
+      m.classList.remove('fx-detail-enter');
+      if (m.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        [...m.children].forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }));
+    } else enhanceDetailMotion(m);
   }
 }
 function enhanceDetailMotion(node) {
