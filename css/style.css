@@ -3331,6 +3331,7 @@ body::-webkit-scrollbar:vertical,
 .home > #products.offers-grid:not(.cc-grouped) {
   --g: 16px;
   display: flex !important;
+  max-width: none; /* Inclure les deux marges latérales, comme pour les produits. */
   overflow-x: auto !important;
   overflow-y: hidden !important;
   overscroll-behavior-x: contain;
@@ -5302,8 +5303,7 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
 .cc-install-guide-card .cc-install-share { vertical-align: -2px; color: #792039; }
 .cc-install-guide-card .cc-install-btn { width: 100%; min-height: 46px; font-size: 15px; }
 
-/* Carrousel : l'échelle et l'opacité sont pilotées image par image par le JS pendant le glissement.
-   Une transition CSS par-dessus relançait une animation de 250 ms à chaque image (tremblement sur iPhone). */
+/* Sur ordinateur, le JS pilote l'échelle et l'opacité sans transition supplémentaire. */
 .home > #products:not(.offers-grid):not(.cc-grouped) .product,
 .home > #products.offers-grid:not(.cc-grouped) .offer-card {
   transition: box-shadow 0.24s ease, transform 0.23s ease;
@@ -5324,13 +5324,19 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
   width: 100%;
   scroll-snap-align: none;
 }
-/* Un glissement tactile ne doit pas déclencher un second mouvement :active. */
-@media (hover: none) and (pointer: coarse) {
+/* Sur écran tactile, garder les cartes stables même si le geste commence
+   pendant l'animation d'entrée ou déclenche :hover sur un appareil hybride. */
+@media (hover: none), (any-pointer: coarse) {
+  .home > #products:not(.cc-grouped) > .cc-carousel-slot > .product {
+    animation: none;
+    scale: none;
+    transition: none;
+  }
   @layer base {
-    .home > #products:not(.cc-grouped) > .cc-carousel-slot > .product:active {
+    .home > #products:not(.cc-grouped) > .cc-carousel-slot > .product {
       transform: none !important;
     }
-    .home > #products:not(.offers-grid):not(.cc-grouped) > .cc-carousel-slot > .product:active > img {
+    .home > #products:not(.offers-grid):not(.cc-grouped) > .cc-carousel-slot > .product > img {
       transform: translateX(-50%) translateY(-3px) !important;
     }
   }
@@ -5366,23 +5372,5 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
 @keyframes cc-backdrop-in {
   from {
     opacity: 0;
-  }
-}
-
-/* Logo de l'en-tête : plus petit (≈ 25 %). Ratio du logo ≈ 2,7:1 → largeur max ≈ 2,7 × hauteur max. */
-.home .brand-header .brand-logo {
-  max-width: 225px;
-  max-height: 75px;
-}
-@media (max-width: 600px) {
-  .home .brand-header .brand-logo {
-    max-width: 170px;
-    max-height: 62px;
-  }
-}
-@media (max-width: 360px) {
-  .home .brand-header .brand-logo {
-    max-width: 148px;
-    max-height: 54px;
   }
 }

@@ -1202,20 +1202,22 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
 
 (() => {
   const box = document.getElementById('products');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // Sur écran tactile, le navigateur seul déplace les cartes. Une mise à l'échelle
+  // calculée après le défilement fait reculer les bords d'une image à l'autre.
+  const fixedSize = matchMedia('(hover: none), (any-pointer: coarse), (prefers-reduced-motion: reduce)');
   let raf = 0;
   let slots = [];
   const car = () => !box.classList.contains('cc-grouped');
   function update() {
     raf = 0;
-    if (!car()) return;
+    if (!car() || fixedSize.matches) return;
     const r = box.getBoundingClientRect();
     const mid = r.left + box.clientLeft + box.clientWidth / 2;
     // Mesurer le support fixe, jamais la carte déjà transformée.
     // Toutes les lectures précèdent les écritures pour éviter les recalculs en boucle.
     const values = slots.map((slot) => {
       const b = slot.getBoundingClientRect();
-      const d = reduced.matches || !b.width ? 0 : Math.min(1, Math.abs(b.left + b.width / 2 - mid) / (b.width * 1.1));
+      const d = !b.width ? 0 : Math.min(1, Math.abs(b.left + b.width / 2 - mid) / (b.width * 1.1));
       return [(1 - d * 0.16).toFixed(3), (1 - d * 0.45).toFixed(3)];
     });
     slots.forEach((slot, i) => {
@@ -1231,11 +1233,24 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   function refresh() {
     slots = Array.from(box.querySelectorAll(':scope > .cc-carousel-slot'));
     if (car()) box.scrollTo({ left: 0, behavior: 'instant' });
+    if (!fixedSize.matches) req();
+  }
+  function syncMotion() {
+    if (fixedSize.matches) {
+      box.removeEventListener('scroll', req);
+      window.removeEventListener('resize', req);
+      for (const slot of slots) {
+        slot.firstElementChild.style.removeProperty('--s');
+        slot.firstElementChild.style.removeProperty('--o');
+      }
+      return;
+    }
+    box.addEventListener('scroll', req, { passive: true });
+    window.addEventListener('resize', req, { passive: true });
     req();
   }
-  box.addEventListener('scroll', req, { passive: true });
-  addEventListener('resize', req, { passive: true });
-  reduced.addEventListener?.('change', req);
+  fixedSize.addEventListener?.('change', syncMotion);
+  syncMotion();
   new MutationObserver(refresh).observe(box, { childList: true });
   refresh();
 })();
