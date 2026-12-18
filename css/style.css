@@ -5368,3 +5368,21 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
     opacity: 0;
   }
 }
+
+/* Logo de l'en-tête : plus petit (≈ 25 %). Ratio du logo ≈ 2,7:1 → largeur max ≈ 2,7 × hauteur max. */
+.home .brand-header .brand-logo {
+  max-width: 225px;
+  max-height: 75px;
+}
+@media (max-width: 600px) {
+  .home .brand-header .brand-logo {
+    max-width: 170px;
+    max-height: 62px;
+  }
+}
+@media (max-width: 360px) {
+  .home .brand-header .brand-logo {
+    max-width: 148px;
+    max-height: 54px;
+  }
+}
