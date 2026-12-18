@@ -186,8 +186,10 @@ function ccSubTabs(cat) {
   return tabs;
 }
 // descend en douceur jusqu'au début de la liste des produits (sous la barre collante des catégories)
-/* Barre collante (catégories + filtre) : se cache quand on descend, réapparaît dès qu'on remonte. */
+/* Barre collante (catégories + filtre) : la barre de filtre (Tous / Chaud…) est rangée dès qu'on descend ou qu'on touche une catégorie,
+   et ne revient PAS en remontant un peu : seulement tout en haut de la page (ou si on la focalise au clavier). */
 let ccBarKeepUntil = 0;
+let ccBarPinned = false; // vrai après un clic sur une catégorie, jusqu'à ce qu'on soit redescendu puis remonté tout en haut
 (() => {
   // la barre est créée plus bas dans ce fichier : on la cherche au moment du défilement
   let bar = null,
@@ -201,16 +203,16 @@ let ccBarKeepUntil = 0;
     if (!b) return;
     const y = Math.max(0, window.scrollY),
       dy = y - lastY;
-    if (Date.now() < ccBarKeepUntil) {
-      // défilement automatique vers la liste (clic sur une catégorie / sous-catégorie) : la barre de filtre reste rangée
+    if (y >= 120) ccBarPinned = false; // la page a défilé : le masquage par défilement prend le relais
+    if (Date.now() < ccBarKeepUntil || ccBarPinned) {
+      // clic sur une catégorie / sous-catégorie (et défilement automatique vers la liste) : la barre de filtre reste rangée
       b.classList.add('cc-bar-hidden');
       lastY = y;
       return;
     }
-    if (y < 120) show(); // en haut de page
-    else if (dy > 8) b.classList.add('cc-bar-hidden'); // on descend
-    else if (dy < -8) show(); // on remonte
-    if (Math.abs(dy) > 8 || y < 120) lastY = y;
+    if (y < 120) show(); // tout en haut de la page uniquement
+    else b.classList.add('cc-bar-hidden'); // dès qu'on est descendu : rangée, même en remontant un peu
+    lastY = y;
   };
   addEventListener(
     'scroll',
@@ -239,6 +241,8 @@ function ccScrollToList() {
   const top = window.scrollY + target.getBoundingClientRect().top - offset;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   ccBarKeepUntil = Date.now() + 1400;
+  ccBarPinned = true;
+  document.querySelector('.cc-sticky-controls')?.classList.add('cc-bar-hidden'); // se range tout de suite, même si la page ne défile pas
   window.scrollTo({ top: Math.max(0, top), behavior: calm ? 'auto' : 'smooth' });
 }
 let ccSub = '',
