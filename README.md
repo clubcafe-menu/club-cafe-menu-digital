@@ -9,3 +9,9 @@ Utiliser `aucun` uniquement si l'absence déclarée a été vérifiée. Une cell
 
 ## Architecture — lecture du Google Sheet
 La logique CSV → produits/catégories est dans **`js/sheet-core.js`** (une seule copie). Elle est utilisée par le site (`js/sheet.js`) et par `scripts/sync-sheet.mjs`. Pour changer une colonne ou une règle de nettoyage, modifier uniquement `sheet-core.js`.
+
+## Images — miniatures
+Les cartes de la carte, la bande « À découvrir », la boutique et les suggestions chargent `images/thumbs/X.webp` (640 px, ≈ 15-20 Ko) au lieu de `images/X.webp` ; la fiche produit garde l'image d'origine. Les miniatures sont générées par **`scripts/make-thumbs.mjs`** (`npm i --no-save sharp && node scripts/make-thumbs.mjs`) et, sur GitHub, automatiquement par le workflow `thumbs.yml` dès qu'un fichier `images/*.webp` est ajouté ou modifié. Si une miniature manque, le site charge l'original (plus lourd, mais rien ne casse). Seuls les fichiers `images/*.webp` ont une miniature (pas les `.jpg` / `.png`).
+
+## Données de secours
+`js/data.js` ne contient plus de produits de démonstration : les produits viennent de `js/snapshot.js` (généré par `scripts/sync-sheet.mjs`), puis de Google Sheets. Si ni l'un ni l'autre n'est disponible (première visite, hors ligne, fichier introuvable), la carte affiche « La carte est momentanément indisponible ».

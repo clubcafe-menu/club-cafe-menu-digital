@@ -136,7 +136,7 @@ function ccAlSetUnknown(list) {
   }
   box.innerHTML = `<summary>Fiche à vérifier (${list.length})</summary>` +
     `<div class="cc-alf-unk-list">${list.map(p => `<button type="button" class="cc-alf-unk-item" data-id="${p.id}">` +
-      (p.img ? `<img src="${safe(p.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="cc-alf-unk-noimg"></span>') +
+      (p.img ? `<img ${ccImgAttrs(p.img)} alt="" loading="lazy" decoding="async">` : '<span class="cc-alf-unk-noimg"></span>') +
       `<span class="cc-alf-unk-txt"><strong>${safe(p.name)}</strong>${p.price ? `<small>${safe(p.price)}</small>` : ''}</span>` +
       `<span class="cc-alf-badge">À vérifier</span></button>`).join('')}</div>`;
 }

@@ -10,6 +10,31 @@ function safe(s) {
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 }
+/* Miniatures : images/X.webp → images/thumbs/X.webp (640 px, générées par scripts/make-thumbs.mjs).
+   Les cartes, la bande « À découvrir », la boutique et les suggestions chargent la miniature ; la fiche produit garde l'original.
+   Si la miniature n'existe pas encore, ccImgErr charge l'original, puis l'image de secours : rien ne casse. */
+function ccThumb(u) {
+  return /^images\/[^/?#]+\.webp$/i.test(u) ? u.replace('images/', 'images/thumbs/') : u;
+}
+// Attributs src / data-full / data-fb / onerror d'une image ; urlHtml et fbHtml sont DÉJÀ échappés pour du HTML.
+function ccImgAttrsHtml(urlHtml, fbHtml) {
+  const t = ccThumb(urlHtml);
+  return `src="${t}"${t !== urlHtml ? ` data-full="${urlHtml}"` : ''}${fbHtml ? ` data-fb="${fbHtml}"` : ''} onerror="ccImgErr(this)"`;
+}
+function ccImgAttrs(url, fb) {
+  return ccImgAttrsHtml(safe(url), fb ? safe(fb) : '');
+}
+function ccImgErr(img) {
+  const full = img.dataset.full;
+  if (full) {
+    delete img.dataset.full; // 1) la miniature manque : on tente l'original
+    img.src = full;
+    return;
+  }
+  img.onerror = null; // 2) l'original manque aussi : image de secours, ou image masquée s'il n'y en a pas
+  if (img.dataset.fb) img.src = img.dataset.fb;
+  else img.style.visibility = 'hidden';
+}
 const ccDefaultCatIcon = '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="2"/>';
 const catPaths = {
   menus: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -57,8 +82,8 @@ function ccCards(list, carousel = false) {
   return list
     .map((p, i) =>
       p.cat === 'offres'
-        ? `<button class="product offer-card${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Découvrir ${safe(p.name)}"><span class="offer-badge">✦ ${safe(p.badge)}</span><div class="offer-photos"><img src="${p.img}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144" onerror="this.onerror=null;this.src='${photo.capp}'"><img src="${p.second}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144" onerror="this.onerror=null;this.src='${photo.capp}'"></div><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="offer-bottom"><span class="price">${safe(p.price)}</span><span class="offer-view" aria-hidden="true">↗</span></span><span class="offer-disclaimer">${ccIsDemo(p) ? 'Prix fictif · Démonstration' : p.official ? 'Offre officielle · Prix en café' : 'Prix à confirmer en café'}</span></button>`
-        : `<button class="product${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Voir ${safe(p.name)}${p.soldout ? ' (épuisé)' : ''}">${p.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img src="${p.img}" alt="${safe(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="180" height="180" onerror="this.onerror=null;this.src='${p.fallbackImg || photo.capp}'"><span class="product-label">${p.cat === 'menus' ? 'Formule' : p.cat === 'cafes' ? 'Café' : p.cat === 'desserts' ? 'Pause sucrée' : p.cat === 'froids' ? 'Boisson fraîche' : 'À découvrir'}</span><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="price">${safe(p.price)}</span><span class="view" aria-hidden="true">↗</span></button>`,
+        ? `<button class="product offer-card${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Découvrir ${safe(p.name)}"><span class="offer-badge">✦ ${safe(p.badge)}</span><div class="offer-photos"><img ${ccImgAttrs(p.img, photo.capp)} alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144"><img ${ccImgAttrs(p.second, photo.capp)} alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144"></div><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="offer-bottom"><span class="price">${safe(p.price)}</span><span class="offer-view" aria-hidden="true">↗</span></span><span class="offer-disclaimer">${ccIsDemo(p) ? 'Prix fictif · Démonstration' : p.official ? 'Offre officielle · Prix en café' : 'Prix à confirmer en café'}</span></button>`
+        : `<button class="product${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Voir ${safe(p.name)}${p.soldout ? ' (épuisé)' : ''}">${p.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img ${ccImgAttrs(p.img, p.fallbackImg || photo.capp)} alt="${safe(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="180" height="180"><span class="product-label">${p.cat === 'menus' ? 'Formule' : p.cat === 'cafes' ? 'Café' : p.cat === 'desserts' ? 'Pause sucrée' : p.cat === 'froids' ? 'Boisson fraîche' : 'À découvrir'}</span><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="price">${safe(p.price)}</span><span class="view" aria-hidden="true">↗</span></button>`,
     )
     .map((card) => carousel ? `<div class="cc-carousel-slot">${card}</div>` : card)
     .join('');
@@ -349,6 +374,8 @@ function renderProducts() {
     ? grouped
       ? ccGroups(list)
       : ccCards(list, true)
+    : !menuItems.length && !items.length && !offers.length
+      ? '<p class="empty cc-empty">La carte est momentanément indisponible. Vérifiez votre connexion puis rechargez la page.</p>'
     : ccAlOn()
       ? '<p class="empty cc-empty">Aucun produit confirmé sans ces allergènes dans cette vue.</p>'
       : !grouped && ccSubFixed[selected]
@@ -711,16 +738,18 @@ if (typeof ccAlMountFilter === 'function')
     box.innerHTML = '';
     const sec = box.closest('.featured-collection');
     if (sec) sec.hidden = !picks.length;
-    for (const p of picks) {
+    picks.forEach((p, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       const img = document.createElement('img');
-      img.src = p.img;
+      img.loading = i < 3 ? 'eager' : 'lazy'; // la bande défile en largeur : seules les premières vignettes sont visibles au départ
+      img.decoding = 'async';
+      const thumb = ccThumb(p.img);
+      if (thumb !== p.img) img.dataset.full = p.img;
+      img.dataset.fb = p.fallbackImg || photo.capp;
+      img.onerror = () => ccImgErr(img);
+      img.src = thumb;
       img.alt = '';
-      img.onerror = () => {
-        img.onerror = null;
-        img.src = p.fallbackImg || photo.capp;
-      };
       const label = document.createElement('span');
       label.textContent = p.name;
       b.append(img, label);
@@ -733,7 +762,7 @@ if (typeof ccAlMountFilter === 'function')
       }
       b.onclick = () => showItem(p, true);
       box.append(b);
-    }
+    });
   };
   window.ccRenderFeatured();
 })();
@@ -915,7 +944,7 @@ ccDetailSteps.push((html, p) => {
   if (!picks.length) return html; // rien à proposer : la section n'est pas affichée
   return html.replace(
     '<p class="footerline">',
-    `<section class="cc-extra"><h3>Suggestions gourmandes</h3><div class="cc-pairs">${picks.map((x) => `<button type="button" data-pair="${x.id}"${x.soldout ? ' class="soldout"' : ''}>${x.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img src="${safe(x.img)}" alt="" onerror="this.onerror=null;this.src='${x.fallbackImg || photo.capp}'"><span>${safe(x.name)}</span></button>`).join('')}</div></section><p class="footerline">`,
+    `<section class="cc-extra"><h3>Suggestions gourmandes</h3><div class="cc-pairs">${picks.map((x) => `<button type="button" data-pair="${x.id}"${x.soldout ? ' class="soldout"' : ''}>${x.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img ${ccImgAttrs(x.img, x.fallbackImg || photo.capp)} alt="" loading="lazy" decoding="async"><span>${safe(x.name)}</span></button>`).join('')}</div></section><p class="footerline">`,
   );
 });
 document.addEventListener('click', (e) => {
@@ -1461,7 +1490,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   document.body.append(dialog);
   if (window.ccWatchShopDialog) window.ccWatchShopDialog(dialog);
   function draw() {
-    shop.innerHTML = `<header class="cc-shop-head"><small>L’UNIVERS CLUB CAFÉ</small><h2>La Boutique</h2><p>Prolongez l’expérience Club Café chez vous.</p><div class="cc-shop-indicators" role="group" aria-label="Pages de la boutique"></div></header><div class="cc-shop-track">${goods.map((g, i) => `<button type="button" class="cc-shop-card" data-shop="${i}"><img src="${g.img}" alt="${g.fr}"><span class="cc-shop-copy"><strong>${g.fr}</strong><small>${g.desc}</small><span class="cc-shop-price">${g.price}<i aria-hidden="true">↗</i></span></span></button>`).join('')}</div>${provisional ? '<p class="cc-shop-note">Illustrations et prix provisoires</p>' : ''}`;
+    shop.innerHTML = `<header class="cc-shop-head"><small>L’UNIVERS CLUB CAFÉ</small><h2>La Boutique</h2><p>Prolongez l’expérience Club Café chez vous.</p><div class="cc-shop-indicators" role="group" aria-label="Pages de la boutique"></div></header><div class="cc-shop-track">${goods.map((g, i) => `<button type="button" class="cc-shop-card" data-shop="${i}"><img ${ccImgAttrsHtml(g.img, '')} alt="${g.fr}" loading="lazy" decoding="async"><span class="cc-shop-copy"><strong>${g.fr}</strong><small>${g.desc}</small><span class="cc-shop-price">${g.price}<i aria-hidden="true">↗</i></span></span></button>`).join('')}</div>${provisional ? '<p class="cc-shop-note">Illustrations et prix provisoires</p>' : ''}`;
     const track = shop.querySelector('.cc-shop-track'),
       dots = shop.querySelector('.cc-shop-indicators');
     let stops = [];
