@@ -5374,3 +5374,27 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
     opacity: 0;
   }
 }
+
+/* ===== Mouvement des cartes sur écran tactile =====
+   Le JS ne mesure plus rien sur tactile (les bords « reculaient » d'une image à l'autre).
+   Ici l'échelle et l'opacité suivent le défilement via une animation CSS pilotée par le défilement :
+   exécutée par le navigateur sur le compositeur, sans événement scroll ni JavaScript.
+   Navigateurs sans animation-timeline (iOS < 26, Firefox) : les cartes restent fixes, comme avant. */
+@keyframes cc-carousel-focus {
+  0%, 100% { scale: 0.83; opacity: 0.5; }
+  50% { scale: 1; opacity: 1; }
+}
+@supports (animation-timeline: view(inline)) {
+  @media (hover: none), (any-pointer: coarse) {
+    @media (prefers-reduced-motion: no-preference) {
+      .home > #products:not(.cc-grouped) > .cc-carousel-slot {
+        view-timeline: --cc-slot inline;
+      }
+      .home > #products:not(.cc-grouped) > .cc-carousel-slot > .product {
+        animation: cc-carousel-focus linear both;
+        animation-timeline: --cc-slot;
+        animation-range: cover;
+      }
+    }
+  }
+}
