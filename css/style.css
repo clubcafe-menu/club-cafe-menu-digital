@@ -4468,8 +4468,9 @@ body,
 .home > #products:not(.offers-grid):not(.cc-grouped) .product {
   flex: 0 0 var(--cw);
   width: var(--cw);
-  /* pas de transition sur scale/opacity : ils suivent le défilement image par image (une transition les ferait traîner et trembler) */
-  transition: box-shadow 0.24s ease,
+  transition: scale 0.25s ease,
+    opacity 0.25s ease,
+    box-shadow 0.24s ease,
     transform 0.23s ease;
   box-shadow: 0 34px 40px -14px rgba(58, 22, 34, 0.5),
     0 14px 20px -8px rgba(58, 22, 34, 0.25);
@@ -4514,8 +4515,9 @@ body,
 .home > #products.offers-grid:not(.cc-grouped) .offer-card {
   flex: 0 0 var(--cw);
   width: var(--cw);
-  /* pas de transition sur scale/opacity : ils suivent le défilement image par image (une transition les ferait traîner et trembler) */
-  transition: box-shadow 0.24s ease,
+  transition: scale 0.25s ease,
+    opacity 0.25s ease,
+    box-shadow 0.24s ease,
     transform 0.23s ease;
   box-shadow: 0 34px 40px -14px rgba(58, 22, 34, 0.5),
     0 14px 20px -8px rgba(58, 22, 34, 0.25),
@@ -5364,33 +5366,5 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
 @keyframes cc-backdrop-in {
   from {
     opacity: 0;
-  }
-}
-
-/* ===== Carrousel fluide : l'effet « carte centrée » =====
-   1) Navigateurs récents : animation pilotée par le défilement (CSS pur, sans JavaScript, sur le compositeur) → aucun tremblement.
-   2) Autres navigateurs : js/app.js met à jour --s / --o ; l'animation d'entrée ne doit plus garder l'opacité figée. */
-.home > #products:not(.cc-grouped) .product.fx-enter {
-  animation-fill-mode: backwards;
-}
-@keyframes cc-carousel-focus {
-  0% { scale: 0.84; opacity: 0.55; }
-  50% { scale: 1; opacity: 1; }
-  100% { scale: 0.84; opacity: 0.55; }
-}
-@supports (animation-timeline: view(inline)) {
-  .home > #products:not(.cc-grouped) > .cc-carousel-slot {
-    view-timeline: --cc-slot inline;
-  }
-  .home > #products:not(.cc-grouped) > .cc-carousel-slot > .product {
-    animation: fx-card-in 0.3s var(--fx-ease) both, cc-carousel-focus linear both;
-    animation-delay: var(--fx-delay, 0ms), 0s;
-    animation-timeline: auto, --cc-slot;
-    animation-range: normal, cover;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .home > #products:not(.cc-grouped) > .cc-carousel-slot > .product {
-      animation: none;
-    }
   }
 }
