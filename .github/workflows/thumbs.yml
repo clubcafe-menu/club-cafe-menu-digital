@@ -1,0 +1,29 @@
+name: Thumbnails
+# Génère images/thumbs/*.webp quand une image est ajoutée ou modifiée dans images/ (voir scripts/make-thumbs.mjs).
+on:
+  push:
+    paths:
+      - 'images/*.webp'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  thumbs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save --no-package-lock sharp
+      - run: node scripts/make-thumbs.mjs
+      - name: Commit si changement
+        run: |
+          git add -A images/thumbs
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Miniatures des images"
+            git pull --rebase
+            git push
+          fi
