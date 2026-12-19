@@ -87,6 +87,7 @@
         if (detailOpen) md.scrollTop = top;
       }
       if (window.ccRefreshAllergens) window.ccRefreshAllergens();
+      if (typeof window.ccPrecacheImages === 'function') window.ccPrecacheImages(); // nouvelles images de la feuille : copie sur l'appareil
     } catch (e) { console.error('[sheet] rafraîchissement impossible', e); }
   }
 

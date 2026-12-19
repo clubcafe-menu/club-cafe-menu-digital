@@ -1,10 +1,18 @@
 // Club Café — service worker
-// Règle simple : le réseau d'abord (le client voit toujours la dernière version),
+// Fichiers du site (HTML, JS, CSS) : le réseau d'abord (le client voit toujours la dernière version),
 // le cache seulement si la connexion est coupée. Aucun fichier à lister à la main.
-const CACHE = "club-cafe-v43";
+// Images : une copie reste sur l'appareil (cache « images », conservé lors des mises à jour du site).
+// Elle s'affiche tout de suite, même sans réseau, puis est rafraîchie en arrière-plan à chaque visite en ligne.
+// Après la première visite, la page demande de télécharger toutes les miniatures (message « precache »)
+// pour que chaque rubrique s'affiche aussi hors ligne.
+const CACHE = "club-cafe-v44";
+const IMG_CACHE = "club-cafe-img-v1";
 
 // Fichiers préchargés à l'installation (facultatif : tout fichier visité est mis en cache automatiquement).
-const ASSETS = ["./", "./index.html", "./css/style.css", "./js/app.js", "./js/allergens.js", "./css/allergens.css", "./js/feedback.js", "./js/welcome.js", "./css/welcome.css", "./css/feedback.css", "./js/snapshot.js", "./js/data.js", "./js/install.js", "./js/sheet.js", "./js/sheet-core.js", "./manifest.webmanifest", "./favicon.ico", "./images/logo.png", "./images/icon-512.png", "./images/apple-touch-icon.png", "./images/icon-192.png"];
+const ASSETS = ["./", "./index.html", "./css/style.css", "./js/app.js", "./js/allergens.js", "./css/allergens.css", "./js/feedback.js", "./js/welcome.js", "./css/welcome.css", "./css/feedback.css", "./js/snapshot.js", "./js/data.js", "./js/install.js", "./js/sheet.js", "./js/sheet-core.js", "./manifest.webmanifest", "./favicon.ico", "./images/logo.png", "./images/icon-512.png", "./images/apple-touch-icon.png", "./images/icon-192.png", "./images/placeholder.svg"];
+
+const MATCH_IMG = { ignoreSearch: true, ignoreVary: true };
+const MAX_PRECACHE = 600; // garde-fou : nombre maximum d'images par demande
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -17,9 +25,38 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key.startsWith('club-cafe-') && key !== CACHE).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('club-cafe-') && key !== CACHE && key !== IMG_CACHE).map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
+});
+
+// Téléchargement en arrière-plan des images demandées par la page (miniatures de tous les produits).
+// Seules les images du site lui-même sont acceptées ; celles déjà en cache ne sont pas retéléchargées.
+async function precache(urls) {
+  const cache = await caches.open(IMG_CACHE);
+  const todo = [];
+  for (const u of new Set(urls.slice(0, MAX_PRECACHE))) {
+    let url;
+    try { url = new URL(u, self.location.href); } catch (e) { continue; }
+    if (url.origin !== self.location.origin || !/\/images\/[^/]/.test(url.pathname)) continue;
+    if (!(await cache.match(url.href, MATCH_IMG))) todo.push(url.href);
+  }
+  let next = 0;
+  const worker = async () => {
+    while (next < todo.length) {
+      const href = todo[next++];
+      try {
+        const res = await fetch(href, { credentials: 'same-origin' });
+        if (res.ok && res.type === 'basic') await cache.put(href, res);
+      } catch (e) { /* hors ligne ou fichier absent : on continue, la prochaine visite réessaiera */ }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+}
+
+self.addEventListener('message', event => {
+  const d = event.data;
+  if (d && d.type === 'precache' && Array.isArray(d.urls)) event.waitUntil(precache(d.urls.filter(u => typeof u === 'string')));
 });
 
 self.addEventListener('fetch', event => {
@@ -30,20 +67,23 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     try {
-      // Images : réseau d'abord (une image remplacée apparaît dès la visite suivante), copie en cache si le réseau est lent (3 s) ou coupé.
+      // Images : la copie de l'appareil s'affiche tout de suite ; en parallèle on la met à jour depuis le réseau
+      // (une image remplacée sur le site apparaît donc à la visite suivante). Sans copie : réseau, puis copie gardée pour la suite.
       if (req.destination === 'image') {
-        const cached = await caches.match(req, { ignoreSearch: true });
-        const fresh = fetch(url.href, { credentials: 'same-origin' }).then(res => {
+        const imgCache = await caches.open(IMG_CACHE);
+        const cached = await imgCache.match(req, MATCH_IMG);
+        const refresh = fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
           if (res.ok && res.type === 'basic') {
             const copy = res.clone();
-            event.waitUntil(caches.open(CACHE).then(cache => cache.put(req, copy)));
-            return res;
+            event.waitUntil(imgCache.put(req, copy));
           }
-          if (cached) return cached;
           return res;
         });
-        if (!cached) return fresh;
-        return Promise.race([fresh, new Promise(resolve => setTimeout(() => resolve(cached), 3000))]).catch(() => cached);
+        if (cached) {
+          event.waitUntil(refresh.then(() => {}, () => {})); // hors ligne : la copie suffit, on ignore l'échec
+          return cached;
+        }
+        return await refresh;
       }
       // 'no-cache' : vérifie auprès du serveur à chaque fois (pas d'ancien fichier gardé par le navigateur).
       const response = await fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' });

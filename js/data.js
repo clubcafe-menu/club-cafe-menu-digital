@@ -1,8 +1,9 @@
 // Club Café — données de base du site.
 // Les produits viennent de js/snapshot.js (généré par scripts/sync-sheet.mjs) puis de Google Sheets (js/sheet.js) :
 // les tableaux ci-dessous restent vides jusque-là et sont remplis par sheet.js avant l'affichage.
-// `photo` et `productFallbacks` : images de secours, utilisées aussi par js/sheet-core.js et scripts/sync-sheet.mjs.
+// `photo` et `productFallbacks` : image de remplacement d'un produit sans photo (lue par js/sheet-core.js et scripts/sync-sheet.mjs).
+// C'est un fichier local (mis en cache avec le site) : plus aucune photo externe.
 const cats=[{id:'menus',name:'Les menus',icon:'📋'},{id:'offres',name:'Les offres',icon:'🏷️'},{id:'cafes',name:'Cafés',icon:'☕'},{id:'gourmands',name:'Gourmands',icon:'🍫'},{id:'froids',name:'Boissons fraîches',icon:'🧊'},{id:'matin',name:'Petit-déjeuner',icon:'🥐'},{id:'sales',name:'Salé',icon:'🥪'},{id:'desserts',name:'Desserts',icon:'🍪'}];
-const photo={capp:'https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?auto=format&fit=crop&w=520&q=76',latte:'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=520&q=76',espresso:'https://images.unsplash.com/photo-1510707577719-ae7c14805e3a?auto=format&fit=crop&w=520&q=76',choco:'https://images.unsplash.com/photo-1542990253-0b8beab3f0ed?auto=format&fit=crop&w=520&q=76',iced:'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=520&q=76',croissant:'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=520&q=76',sandwich:'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=520&q=76',cookie:'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=520&q=76',muffin:'https://images.unsplash.com/photo-1607958996333-41aef7caefaa?auto=format&fit=crop&w=520&q=76',tea:'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=520&q=76'};
-const productFallbacks={cafes:photo.capp,gourmands:photo.choco,froids:photo.iced,sales:photo.sandwich,desserts:photo.muffin,matin:photo.croissant};
+const photo = { capp: 'images/placeholder.svg' };
+const productFallbacks = {};
 const items = [], menuItems = [], offers = [];

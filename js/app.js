@@ -11,29 +11,33 @@ function safe(s) {
   );
 }
 /* Miniatures : images/X.webp → images/thumbs/X.webp (640 px, générées par scripts/make-thumbs.mjs).
-   Les cartes, la bande « À découvrir », la boutique et les suggestions chargent la miniature ; la fiche produit garde l'original.
-   Si la miniature n'existe pas encore, ccImgErr charge l'original, puis l'image de secours : rien ne casse. */
+   Les cartes, la bande « À découvrir », la boutique et les suggestions chargent la miniature ; la fiche produit charge l'original.
+   Chaîne de secours quand une image ne se charge pas (hors ligne, fichier absent) : l'autre version (original ↔ miniature),
+   puis l'image de remplacement locale images/placeholder.svg (mise en cache avec le reste : plus de photo externe). */
+const CC_PLACEHOLDER = 'images/placeholder.svg';
 function ccThumb(u) {
   return /^images\/[^/?#]+\.webp$/i.test(u) ? u.replace('images/', 'images/thumbs/') : u;
 }
-// Attributs src / data-full / data-fb / onerror d'une image ; urlHtml et fbHtml sont DÉJÀ échappés pour du HTML.
-function ccImgAttrsHtml(urlHtml, fbHtml) {
+// Attributs src / data-next / onerror d'une image. urlHtml est DÉJÀ échappé pour du HTML ; full = true : fiche (original d'abord).
+function ccImgAttrsHtml(urlHtml, full) {
   const t = ccThumb(urlHtml);
-  return `src="${t}"${t !== urlHtml ? ` data-full="${urlHtml}"` : ''}${fbHtml ? ` data-fb="${fbHtml}"` : ''} onerror="ccImgErr(this)"`;
+  if (t === urlHtml) return `src="${urlHtml}" onerror="ccImgErr(this)"`;
+  return full
+    ? `src="${urlHtml}" data-next="${t}" onerror="ccImgErr(this)"`
+    : `src="${t}" data-next="${urlHtml}" onerror="ccImgErr(this)"`;
 }
-function ccImgAttrs(url, fb) {
-  return ccImgAttrsHtml(safe(url), fb ? safe(fb) : '');
+function ccImgAttrs(url, full) {
+  return ccImgAttrsHtml(safe(url), full);
 }
 function ccImgErr(img) {
-  const full = img.dataset.full;
-  if (full) {
-    delete img.dataset.full; // 1) la miniature manque : on tente l'original
-    img.src = full;
+  const next = img.dataset.next;
+  if (next) {
+    delete img.dataset.next; // 1) l'autre version de la même image
+    img.src = next;
     return;
   }
-  img.onerror = null; // 2) l'original manque aussi : image de secours, ou image masquée s'il n'y en a pas
-  if (img.dataset.fb) img.src = img.dataset.fb;
-  else img.style.visibility = 'hidden';
+  img.onerror = null; // 2) rien d'autre : image de remplacement locale
+  img.src = CC_PLACEHOLDER;
 }
 const ccDefaultCatIcon = '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="2"/>';
 const catPaths = {
@@ -82,8 +86,8 @@ function ccCards(list, carousel = false) {
   return list
     .map((p, i) =>
       p.cat === 'offres'
-        ? `<button class="product offer-card${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Découvrir ${safe(p.name)}"><span class="offer-badge">✦ ${safe(p.badge)}</span><div class="offer-photos"><img ${ccImgAttrs(p.img, photo.capp)} alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144"><img ${ccImgAttrs(p.second, photo.capp)} alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144"></div><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="offer-bottom"><span class="price">${safe(p.price)}</span><span class="offer-view" aria-hidden="true">↗</span></span><span class="offer-disclaimer">${ccIsDemo(p) ? 'Prix fictif · Démonstration' : p.official ? 'Offre officielle · Prix en café' : 'Prix à confirmer en café'}</span></button>`
-        : `<button class="product${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Voir ${safe(p.name)}${p.soldout ? ' (épuisé)' : ''}">${p.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img ${ccImgAttrs(p.img, p.fallbackImg || photo.capp)} alt="${safe(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="180" height="180"><span class="product-label">${p.cat === 'menus' ? 'Formule' : p.cat === 'cafes' ? 'Café' : p.cat === 'desserts' ? 'Pause sucrée' : p.cat === 'froids' ? 'Boisson fraîche' : 'À découvrir'}</span><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="price">${safe(p.price)}</span><span class="view" aria-hidden="true">↗</span></button>`,
+        ? `<button class="product offer-card${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Découvrir ${safe(p.name)}"><span class="offer-badge">✦ ${safe(p.badge)}</span><div class="offer-photos"><img ${ccImgAttrs(p.img)} alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144"><img ${ccImgAttrs(p.second)} alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144"></div><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="offer-bottom"><span class="price">${safe(p.price)}</span><span class="offer-view" aria-hidden="true">↗</span></span><span class="offer-disclaimer">${ccIsDemo(p) ? 'Prix fictif · Démonstration' : p.official ? 'Offre officielle · Prix en café' : 'Prix à confirmer en café'}</span></button>`
+        : `<button class="product${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Voir ${safe(p.name)}${p.soldout ? ' (épuisé)' : ''}">${p.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img ${ccImgAttrs(p.img)} alt="${safe(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="180" height="180"><span class="product-label">${p.cat === 'menus' ? 'Formule' : p.cat === 'cafes' ? 'Café' : p.cat === 'desserts' ? 'Pause sucrée' : p.cat === 'froids' ? 'Boisson fraîche' : 'À découvrir'}</span><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="price">${safe(p.price)}</span><span class="view" aria-hidden="true">↗</span></button>`,
     )
     .map((card) => carousel ? `<div class="cc-carousel-slot">${card}</div>` : card)
     .join('');
@@ -425,7 +429,7 @@ function detailHTML(p, m = false) {
   return ccDetailSteps.reduce((html, step) => step(html, p, m), ccDetailBase(p, m));
 }
 function ccDetailBase(p, mobile = false) {
-  return `<div class="detailtop"><div class="detailactions"><button class="outline" data-back aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><span class="outline" aria-hidden="true">♡</span></div><img class="heroimage" src="${p.img}" alt="${safe(p.name)}" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='${p.fallbackImg || photo.capp}'"></div><div class="detailbody"><span class="tag">${p.cat === 'offres' && ccIsDemo(p) ? '✦ Offre de démonstration' : '✦ Club Café'}</span><div class="detailheading"><h1>${safe(p.name)}</h1><span class="pricepill">${safe(p.price)}</span></div><div class="detail-divider"></div><p class="detail-intro">Une pause à savourer</p><h2>À découvrir</h2><p class="description">${safe(p.detail)}</p><div class="specs">${p.extra ? `<span class="spec">${safe(p.extra)}</span>` : ''}<span class="spec">${safe(cats.find((c) => c.id === p.cat)?.name || '')}</span></div><p class="footerline">${p.cat === 'offres' && ccIsDemo(p) ? 'Offre fictive : composition et prix uniquement illustratifs.' : 'Noms et recettes d’après les cartes Club Café. Photos illustratives non contractuelles ; allergènes, disponibilité et tarifs à confirmer en café.'}</p></div>`;
+  return `<div class="detailtop"><div class="detailactions"><button class="outline" data-back aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><span class="outline" aria-hidden="true">♡</span></div><img class="heroimage" ${ccImgAttrs(p.img, true)} alt="${safe(p.name)}" decoding="async" fetchpriority="high"></div><div class="detailbody"><span class="tag">${p.cat === 'offres' && ccIsDemo(p) ? '✦ Offre de démonstration' : '✦ Club Café'}</span><div class="detailheading"><h1>${safe(p.name)}</h1><span class="pricepill">${safe(p.price)}</span></div><div class="detail-divider"></div><p class="detail-intro">Une pause à savourer</p><h2>À découvrir</h2><p class="description">${safe(p.detail)}</p><div class="specs">${p.extra ? `<span class="spec">${safe(p.extra)}</span>` : ''}<span class="spec">${safe(cats.find((c) => c.id === p.cat)?.name || '')}</span></div><p class="footerline">${p.cat === 'offres' && ccIsDemo(p) ? 'Offre fictive : composition et prix uniquement illustratifs.' : 'Noms et recettes d’après les cartes Club Café. Photos illustratives non contractuelles ; allergènes, disponibilité et tarifs à confirmer en café.'}</p></div>`;
 }
 let ccReturnFocus = null;
 // Toucher fiable : agit dès que le doigt se lève (sans attendre « click », qui peut être perdu si le doigt bouge un peu
@@ -745,8 +749,7 @@ if (typeof ccAlMountFilter === 'function')
       img.loading = i < 3 ? 'eager' : 'lazy'; // la bande défile en largeur : seules les premières vignettes sont visibles au départ
       img.decoding = 'async';
       const thumb = ccThumb(p.img);
-      if (thumb !== p.img) img.dataset.full = p.img;
-      img.dataset.fb = p.fallbackImg || photo.capp;
+      if (thumb !== p.img) img.dataset.next = p.img;
       img.onerror = () => ccImgErr(img);
       img.src = thumb;
       img.alt = '';
@@ -944,7 +947,7 @@ ccDetailSteps.push((html, p) => {
   if (!picks.length) return html; // rien à proposer : la section n'est pas affichée
   return html.replace(
     '<p class="footerline">',
-    `<section class="cc-extra"><h3>Suggestions gourmandes</h3><div class="cc-pairs">${picks.map((x) => `<button type="button" data-pair="${x.id}"${x.soldout ? ' class="soldout"' : ''}>${x.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img ${ccImgAttrs(x.img, x.fallbackImg || photo.capp)} alt="" loading="lazy" decoding="async"><span>${safe(x.name)}</span></button>`).join('')}</div></section><p class="footerline">`,
+    `<section class="cc-extra"><h3>Suggestions gourmandes</h3><div class="cc-pairs">${picks.map((x) => `<button type="button" data-pair="${x.id}"${x.soldout ? ' class="soldout"' : ''}>${x.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img ${ccImgAttrs(x.img)} alt="" loading="lazy" decoding="async"><span>${safe(x.name)}</span></button>`).join('')}</div></section><p class="footerline">`,
   );
 });
 document.addEventListener('click', (e) => {
@@ -1490,7 +1493,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   document.body.append(dialog);
   if (window.ccWatchShopDialog) window.ccWatchShopDialog(dialog);
   function draw() {
-    shop.innerHTML = `<header class="cc-shop-head"><small>L’UNIVERS CLUB CAFÉ</small><h2>La Boutique</h2><p>Prolongez l’expérience Club Café chez vous.</p><div class="cc-shop-indicators" role="group" aria-label="Pages de la boutique"></div></header><div class="cc-shop-track">${goods.map((g, i) => `<button type="button" class="cc-shop-card" data-shop="${i}"><img ${ccImgAttrsHtml(g.img, '')} alt="${g.fr}" loading="lazy" decoding="async"><span class="cc-shop-copy"><strong>${g.fr}</strong><small>${g.desc}</small><span class="cc-shop-price">${g.price}<i aria-hidden="true">↗</i></span></span></button>`).join('')}</div>${provisional ? '<p class="cc-shop-note">Illustrations et prix provisoires</p>' : ''}`;
+    shop.innerHTML = `<header class="cc-shop-head"><small>L’UNIVERS CLUB CAFÉ</small><h2>La Boutique</h2><p>Prolongez l’expérience Club Café chez vous.</p><div class="cc-shop-indicators" role="group" aria-label="Pages de la boutique"></div></header><div class="cc-shop-track">${goods.map((g, i) => `<button type="button" class="cc-shop-card" data-shop="${i}"><img ${ccImgAttrsHtml(g.img)} alt="${g.fr}" loading="lazy" decoding="async"><span class="cc-shop-copy"><strong>${g.fr}</strong><small>${g.desc}</small><span class="cc-shop-price">${g.price}<i aria-hidden="true">↗</i></span></span></button>`).join('')}</div>${provisional ? '<p class="cc-shop-note">Illustrations et prix provisoires</p>' : ''}`;
     const track = shop.querySelector('.cc-shop-track'),
       dots = shop.querySelector('.cc-shop-indicators');
     let stops = [];
@@ -1540,7 +1543,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     const b = e.target.closest('[data-shop]');
     if (!b) return;
     const g = goods[+b.dataset.shop];
-    dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button><img src="${g.img}" alt="${g.fr}"><h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p><p>${provisional ? 'Illustration et prix provisoire. ' : ''}Disponibilité à confirmer en café.</p>`;
+    dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button><img ${ccImgAttrsHtml(g.img, true)} alt="${g.fr}"><h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p><p>${provisional ? 'Illustration et prix provisoire. ' : ''}Disponibilité à confirmer en café.</p>`;
     dialog.querySelector('button').onclick = () => dialog.close();
     dialog.showModal();
   });
@@ -1608,7 +1611,44 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   sync();
 })();
 
+/* Copie des images sur l'appareil : quelques secondes après le chargement, on demande au service worker de télécharger
+   les miniatures de TOUS les produits (≈ 3 Mo, une seule fois ; ensuite seules les nouvelles images sont téléchargées).
+   Les rubriques jamais ouvertes s'affichent ainsi aussi hors ligne. Appelée aussi par sheet.js quand la feuille change. */
+(() => {
+  let timer = 0;
+  function run() {
+    try {
+      if (!('serviceWorker' in navigator) || navigator.onLine === false) return;
+      const c = navigator.connection;
+      if (c && /(^|-)2g$/.test(c.effectiveType || '')) return; // connexion très lente : on ne télécharge pas tout d'un coup
+      const urls = new Set();
+      const add = (u) => {
+        if (typeof u !== 'string' || !/^(\.\/)?images\/[^?#]+$/i.test(u)) return; // images du site seulement
+        urls.add(new URL(ccThumb(u.replace(/^\.\//, '')), location.href).href);
+      };
+      add(CC_PLACEHOLDER);
+      [...menuItems, ...items, ...offers].forEach((p) => {
+        add(p.img);
+        add(p.second);
+      });
+      (window.ccShopData || []).forEach((g) => add(g.img));
+      navigator.serviceWorker.ready.then((reg) => reg.active && reg.active.postMessage({ type: 'precache', urls: [...urls] }));
+    } catch (e) {
+      /* facultatif : le site fonctionne sans */
+    }
+  }
+  window.ccPrecacheImages = () => {
+    clearTimeout(timer);
+    timer = setTimeout(run, 3000);
+  };
+})();
+
 // Offline shell, only on supported secure origins.
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  window.addEventListener('load', () =>
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(() => window.ccPrecacheImages())
+      .catch(() => {}),
+  );
 }

@@ -15,3 +15,9 @@ Les cartes de la carte, la bande « À découvrir », la boutique et les suggest
 
 ## Données de secours
 `js/data.js` ne contient plus de produits de démonstration : les produits viennent de `js/snapshot.js` (généré par `scripts/sync-sheet.mjs`), puis de Google Sheets. Si ni l'un ni l'autre n'est disponible (première visite, hors ligne, fichier introuvable), la carte affiche « La carte est momentanément indisponible ».
+
+## Hors ligne et images
+- Les fichiers du site (HTML, JS, CSS) : réseau d'abord, copie gardée si la connexion est coupée (`sw.js`, cache `club-cafe-vNN` : changer le numéro à chaque grosse mise à jour).
+- Les images ont leur propre cache (`club-cafe-img-v1`) : la copie de l'appareil s'affiche tout de suite, même sans réseau, puis est rafraîchie en arrière-plan à chaque visite en ligne (une image remplacée apparaît à la visite suivante). Ce cache n'est pas vidé quand on change le numéro de `club-cafe-vNN`.
+- Quelques secondes après le chargement, le site télécharge en arrière-plan les miniatures de tous les produits (≈ 3 Mo, une seule fois) : toutes les rubriques s'affichent alors hors ligne. Seule une connexion très lente (2G) saute cette étape.
+- Image absente ou impossible à charger : miniature → original → `images/placeholder.svg` (dessin local aux couleurs du café, mis en cache avec le site). Plus aucune photo externe (Unsplash) n'est utilisée ; `photo` / `productFallbacks` de `js/data.js` pointent vers ce fichier.
