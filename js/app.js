@@ -1632,7 +1632,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
         add(p.second);
       });
       (window.ccShopData || []).forEach((g) => add(g.img));
-      navigator.serviceWorker.ready.then((reg) => reg.active && reg.active.postMessage({ type: 'precache', urls: [...urls] }));
+      navigator.serviceWorker.ready.then((reg) => reg.active && reg.active.postMessage({ type: 'precache', urls: [...urls], prune: true }));
     } catch (e) {
       /* facultatif : le site fonctionne sans */
     }

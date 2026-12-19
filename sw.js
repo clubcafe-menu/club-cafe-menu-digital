@@ -13,6 +13,7 @@ const ASSETS = ["./", "./index.html", "./css/style.css", "./js/app.js", "./js/al
 
 const MATCH_IMG = { ignoreSearch: true, ignoreVary: true };
 const MAX_PRECACHE = 600; // garde-fou : nombre maximum d'images par demande
+const MIN_FOR_PRUNE = 20; // nettoyage seulement si la liste reçue compte au moins 20 images
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -32,8 +33,9 @@ self.addEventListener('activate', event => {
 
 // Téléchargement en arrière-plan des images demandées par la page (miniatures de tous les produits).
 // Seules les images du site lui-même sont acceptées ; celles déjà en cache ne sont pas retéléchargées.
-async function precache(urls) {
+async function precache(urls, prune) {
   const cache = await caches.open(IMG_CACHE);
+  if (prune && urls.length >= MIN_FOR_PRUNE) await pruneImages(cache, urls);
   const todo = [];
   for (const u of new Set(urls.slice(0, MAX_PRECACHE))) {
     let url;
@@ -54,9 +56,29 @@ async function precache(urls) {
   await Promise.all([worker(), worker(), worker(), worker()]);
 }
 
+// Nettoyage : une photo de produit supprimé (ou renommée) dans la feuille ne doit pas rester pour toujours sur l'appareil.
+// `urls` = la liste COMPLÈTE des images dont la carte a besoin aujourd'hui (miniatures) ; on garde aussi l'original de chacune.
+// On ne touche qu'aux photos de produits (images/*.webp et images/thumbs/*.webp), et seulement si la liste est assez grande
+// (garde-fou : une liste vide ou très courte, après une erreur de lecture de la feuille, ne doit jamais tout effacer).
+async function pruneImages(cache, urls) {
+  const keep = new Set();
+  for (const u of urls) {
+    try {
+      const url = new URL(u, self.location.href);
+      keep.add(url.origin + url.pathname);
+      keep.add(url.origin + url.pathname.replace('/images/thumbs/', '/images/'));
+    } catch (e) { /* adresse invalide : ignorée */ }
+  }
+  for (const req of await cache.keys()) {
+    const url = new URL(req.url);
+    if (url.origin !== self.location.origin || !/\/images\/(thumbs\/)?[^/]+\.webp$/i.test(url.pathname)) continue;
+    if (!keep.has(url.origin + url.pathname)) await cache.delete(req);
+  }
+}
+
 self.addEventListener('message', event => {
   const d = event.data;
-  if (d && d.type === 'precache' && Array.isArray(d.urls)) event.waitUntil(precache(d.urls.filter(u => typeof u === 'string')));
+  if (d && d.type === 'precache' && Array.isArray(d.urls)) event.waitUntil(precache(d.urls.filter(u => typeof u === 'string'), d.prune === true));
 });
 
 self.addEventListener('fetch', event => {
