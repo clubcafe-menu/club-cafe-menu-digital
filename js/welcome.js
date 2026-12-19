@@ -1,5 +1,4 @@
-
- // Club Café — message d'accueil
+// Club Café — message d'accueil
 (() => {
   'use strict';
 
@@ -61,7 +60,7 @@
       </div>
 
       <p class="cc-welcome-intro">
-        Pour permettre à chacun de profiter d’un agréable moment chez Club Café, le temps d’occupation des tables est limité à
+        Afin de permettre à chacun de profiter d’un agréable moment chez Club Café, le temps d’occupation des tables est limité à :
       </p>
 
       <div class="cc-welcome-duration">
@@ -73,7 +72,7 @@
       </p>
 
       <p class="cc-welcome-note">
-        En dehors de ces périodes, merci de limiter raisonnablement votre temps de présence et de libérer votre table après votre consommation.
+        En dehors de ces périodes, nous vous invitons à libérer votre table une fois votre consommation terminée, afin d’en faire profiter d’autres clients.
       </p>
 
       <p class="cc-welcome-thanks">
@@ -83,7 +82,7 @@
       <button id="ccWelcomeConfirm"
         class="cc-welcome-confirm"
         type="button">
-        Compris, accéder au menu
+        Accéder au menu
         <span aria-hidden="true">›</span>
       </button>`;
 
