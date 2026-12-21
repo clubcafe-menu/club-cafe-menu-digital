@@ -3,7 +3,7 @@
   'use strict';
 
   const STORAGE_KEY = 'ccWelcomeLastSeen';
-  const DURATION = 24 * 60 * 60 * 1000;
+  const DURATION = 12 * 60 * 60 * 1000;
 
   let lastSeen = 0;
   let dialog = null;
