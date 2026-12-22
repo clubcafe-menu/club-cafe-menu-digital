@@ -1645,10 +1645,34 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
 
 // Offline shell, only on supported secure origins.
 if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+  // true si un service worker contrôle déjà la page (donc pas la toute première installation)
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+
+  const reloadWhenIdle = () => {
+    if (reloaded) return;
+    const tag = (document.activeElement || {}).tagName || '';
+    const busy = document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(tag);
+    if (busy) { setTimeout(reloadWhenIdle, 3000); return; }
+    reloaded = true;
+    location.reload();
+  };
+
+  // Une nouvelle version de sw.js vient d'être activée : on recharge la page une seule fois.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) reloadWhenIdle();
+  });
+
   window.addEventListener('load', () =>
     navigator.serviceWorker
       .register('./sw.js')
-      .then(() => window.ccPrecacheImages())
+      .then((reg) => {
+        window.ccPrecacheImages();
+        // À chaque retour dans l'application : on demande au navigateur s'il existe une nouvelle version.
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+      })
       .catch(() => {}),
   );
 }
