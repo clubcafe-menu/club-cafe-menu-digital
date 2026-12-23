@@ -5400,7 +5400,8 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
   }
 }
 
-/* Bouton Dashboard (page Infos) */
+
+/* Infos : acces au tableau de bord du personnel */
 .club-info a.cc-dashboard-link {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) 48px;
@@ -5413,6 +5414,7 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
   background: #810025;
   color: #fff;
   text-decoration: none;
+  touch-action: manipulation;
   transition: background .2s, transform .2s;
 }
 
@@ -5483,6 +5485,106 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
   transform: rotate(45deg);
   margin-right: 6px;
 }
-.club-info a.cc-dashboard-link {
-  margin-bottom: 72px; /* reste visible au-dessus du bouton Avis */
+@media (prefers-reduced-motion: reduce) {
+  .club-info a.cc-dashboard-link {
+    transition: none;
+  }
+  .club-info a.cc-dashboard-link:active {
+    transform: none;
+  }
+}
+
+
+/* Infos : harmonisation des boutons Google et Instagram avec Dashboard */
+.club-info > a.cc-gbtn {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: #810025;
+  color: #fff;
+  box-shadow: none;
+  transition: background .2s, transform .2s;
+}
+
+.club-info > a.cc-gbtn:hover {
+  background: #6d001f;
+  color: #fff;
+}
+.club-info > a.cc-gbtn:active {
+  transform: scale(.98);
+  box-shadow: none;
+}
+.club-info > a.cc-gbtn:focus-visible {
+  outline: 2px solid #E5C391;
+  outline-offset: 3px;
+}
+
+/* Une seule icône par bouton, comme Dashboard. */
+.club-info > a.cc-gbtn .cc-gbtn-logo,
+.club-info > a.cc-gbtn .cc-gbtn-sep,
+.club-info > a.cc-gbtn .cc-gbtn-stars {
+  display: none;
+}
+
+.club-info > a.cc-gbtn .cc-gbtn-g {
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff7eb;
+}
+.club-info > a.cc-gbtn .cc-igbtn-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.club-info > a.cc-gbtn .cc-gbtn-txt {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+.club-info > a.cc-gbtn .cc-gbtn-txt strong {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: normal;
+  line-height: 1.2;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.club-info > a.cc-gbtn .cc-gbtn-txt small {
+  color: #E5C391;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+}
+.club-info > a.cc-gbtn .cc-gbtn-chev {
+  justify-self: end;
+  width: 18px;
+  height: 18px;
+  margin-right: 1px;
+  stroke: #fff;
+  stroke-width: 2.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .club-info > a.cc-gbtn { transition: none; }
+  .club-info > a.cc-gbtn:active { transform: none; }
+}
+
+/* Google et Instagram : titre en haut, petite ligne en bas, comme Dashboard */
+.club-info > a.cc-gbtn .cc-gbtn-txt {
+  flex-direction: column-reverse;
 }
