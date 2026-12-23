@@ -2,7 +2,7 @@
 (()=>{
  const banner=document.getElementById('ccInstall');
  if(!banner)return;
- const KEY='ccInstallDismissedUntil',DAY=864e5,DELAY=2500,SNOOZE=10*60*1000; // durée de masquage après × ou refus : 10 minutes
+ const KEY='ccInstallDismissedUntil',DAY=864e5,DELAY=2500,SNOOZE=12*60*60*1000; // durée de masquage : 12 heures
  const text=banner.querySelector('[data-install-text]');
  const action=banner.querySelector('[data-install-action]');
  const close=banner.querySelector('[data-install-close]');
@@ -87,11 +87,95 @@
    if(!choice||choice.outcome!=='accepted')store.set(Date.now()+SNOOZE);
   }catch(e){}
  });
- close.addEventListener('click',()=>{
+ function dismissInstall(){
   store.set(Date.now()+SNOOZE);
   clearTimeout(timer);
   hide();
- });
+}
+
+close.addEventListener('click',dismissInstall);
+
+let startX=0,startY=0,swipeX=0;
+let tracking=false,dragging=false,swipeClosing=false;
+
+function resetSwipe(){
+  tracking=false;
+  dragging=false;
+  swipeX=0;
+  banner.style.removeProperty('transition');
+  banner.style.removeProperty('transform');
+  banner.style.removeProperty('opacity');
+}
+
+banner.addEventListener('touchstart',e=>{
+  if(!visible||swipeClosing||e.touches.length!==1)return;
+
+  startX=e.touches[0].clientX;
+  startY=e.touches[0].clientY;
+  swipeX=0;
+  tracking=true;
+  dragging=false;
+},{passive:true});
+
+banner.addEventListener('touchmove',e=>{
+  if(!tracking||e.touches.length!==1)return;
+
+  const dx=e.touches[0].clientX-startX;
+  const dy=e.touches[0].clientY-startY;
+
+  if(!dragging){
+    if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+
+    if(Math.abs(dy)>=Math.abs(dx)){
+      tracking=false;
+      return;
+    }
+
+    dragging=true;
+    banner.style.transition='none';
+  }
+
+  if(e.cancelable)e.preventDefault();
+
+  swipeX=dx;
+  banner.style.transform=
+    `translateX(calc(-50% + ${swipeX}px))`;
+
+},{passive:false});
+
+banner.addEventListener('touchend',e=>{
+  if(!tracking)return;
+
+  tracking=false;
+
+  if(!dragging)return;
+  if(e.cancelable)e.preventDefault();
+
+  banner.style.removeProperty('transition');
+
+  if(Math.abs(swipeX)<70){
+    resetSwipe();
+    return;
+  }
+
+  swipeClosing=true;
+
+  banner.style.transform=
+    `translateX(calc(-50% + ${Math.sign(swipeX)*window.innerWidth}px))`;
+
+  banner.style.opacity='0';
+
+  setTimeout(()=>{
+    dismissInstall();
+    resetSwipe();
+    swipeClosing=false;
+  },250);
+
+},{passive:false});
+
+banner.addEventListener('touchcancel',()=>{
+  if(!swipeClosing)resetSwipe();
+});
 
  if(mobile&&!standalone()&&!dismissed()){
   if(inApp)later('inapp');
