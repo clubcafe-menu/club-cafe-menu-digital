@@ -5,7 +5,7 @@
 // Elle s'affiche tout de suite, même sans réseau, puis est rafraîchie en arrière-plan à chaque visite en ligne.
 // Après la première visite, la page demande de télécharger toutes les miniatures (message « precache »)
 // pour que chaque rubrique s'affiche aussi hors ligne.
-const CACHE = "club-cafe-v45";
+const CACHE = "club-cafe-v46";
 const IMG_CACHE = "club-cafe-img-v1";
 
 // Fichiers préchargés à l'installation (facultatif : tout fichier visité est mis en cache automatiquement).
