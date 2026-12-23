@@ -3446,8 +3446,9 @@ body::-webkit-scrollbar:vertical,
   box-shadow: 0 10px 28px rgba(70, 28, 40, 0.18);
   color: #792039;
   opacity: 0;
+  touch-action: pan-y;
   transition: opacity 0.25s ease,
-    transform 0.25s ease;
+  transform 0.25s ease;
 }
 
 .cc-install[hidden] {
