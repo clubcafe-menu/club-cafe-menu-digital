@@ -88,7 +88,7 @@
       if (cat === 'boutique') { out.shop.push({ fr: name, desc, detail: text(r.detail), price: text(r.price), img: cleanUrl(r.img) }); continue; }
       const p = {
         id, cat, name,
-        price: text(r.price) || 'Prix en café',
+        price: text(r.price),
         desc,
         detail: text(r.detail) || desc,
         img: cleanUrl(r.img),
