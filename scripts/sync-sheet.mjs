@@ -9,8 +9,8 @@ import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const URLS = {
-  produits: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTfNz9WTLf1ZzA63Yawyij2rVQssk4kboHjfGgAUKJjYPiQHckvznIgc0kan5tg8nhs166jgb2iIhqi/pub?output=csv',
-  categories: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTbgJZJBa-CoaEU5b8Z5JGu7EVHcn5e_3koc_3T7ZjLu1CZLF7gc2suVD1zA6E7csnR3RkY9usbVRgj/pub?output=csv'
+  produits: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTSIcWkmBcw6NNsN4vkCOmgs7ee9fmEU9_r9AY0yCgqxejdj0EJNlfhBpFtjGYfbcvMTNdsylcu_ZX6/pub?gid=8411535&single=true&output=csv',
+  categories: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQBd2mUxxCC_VChbaHDBViUdAn0jR6E2jB1h9_cuUD48LzwoAmqEJplobTNf5BXaMxkyOEJU1wW8XST/pub?gid=746672387&single=true&output=csv'
 };
 
 // photo + productFallbacks viennent de data.js (images de secours)
