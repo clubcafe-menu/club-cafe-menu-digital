@@ -914,7 +914,7 @@ if (typeof ccAlMountFilter === 'function')
     openPage(
       back +
         `<h1 class="club-page-title">Infos pratiques</h1><p class="club-page-note">Votre café Club Café</p><div class="club-info"><a class="cc-dashboard-link"
-           href="https://script.google.com/macros/s/AKfycbw9njHyiHzSoGCVWpQt6bjr4YPZKP9oc0zxg7JrLMOGL0zXpiS31OmM3eB62TQJyysB/exec"
+           href="https://sites.google.com/view/clubcafdashboard/dashboard"
            target="_blank"
            rel="noopener noreferrer">
           <span class="cc-dashboard-icon" aria-hidden="true">
