@@ -4868,7 +4868,13 @@ body,
    Une règle !important hors couche perd contre une règle !important en couche : on la place donc dans la même couche, avec un sélecteur plus précis. */
 @layer base {
   #ccFavoritePanel .cc-result-group > .products {
-    max-width: 100%;
+    --fav-edge: calc(var(--cc-strip-gutter, 16px) + 19px);
+width: auto;
+max-width: none;
+margin: 0 calc(0px - var(--fav-edge)) -36px !important;
+padding-inline: var(--fav-edge) !important;
+scroll-padding-inline: var(--fav-edge);
+padding-bottom: 80px !important;
     box-sizing: border-box;
     overflow-x: auto !important;
     overflow-y: hidden !important;
