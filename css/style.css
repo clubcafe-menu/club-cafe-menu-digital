@@ -5642,3 +5642,11 @@ html body .nav .cc-nav-badge { top: 1px; left: calc(50% + 11px); }
   z-index: 0;
   pointer-events: none;
 }
+/* Ombre des produits sans coupure */
+@layer base {
+  .home > #products:not(.offers-grid):not(.cc-grouped),
+  .home > #products.offers-grid:not(.cc-grouped) {
+    padding-bottom: 84px !important;
+    margin-bottom: -32px !important;
+  }
+}
