@@ -734,12 +734,38 @@ if (typeof ccAlMountFilter === 'function')
   sync();
 })();
 
+function ccShopProducts() {
+  return (window.ccShopData || []).filter((p) =>
+    p &&
+    p.cat === 'boutique' &&
+    Number.isSafeInteger(p.id) &&
+    p.id > 0 &&
+    p.name
+  );
+}
+
+function ccFindPick(id) {
+  return ccAll.find((p) => p.id === id)
+    || ccShopProducts().find((p) => p.id === id);
+}
+
+function ccOpenPick(p) {
+  if (!p) return;
+
+  if (p.cat === 'boutique') {
+    window.ccOpenShopById(p.id);
+  } else {
+    showItem(p, true);
+  }
+}
+
 (() => {
   const box = document.getElementById('featuredItems');
   if (!box) return;
   window.ccRenderFeatured = () => {
     const all = [...items, ...menuItems, ...offers];
-    let picks = all.filter((p) => p.featured);
+    let picks = [...all, ...ccShopProducts()]
+  .filter((p) => p.featured);
     // numéros dans la colonne « featured » (1, 2, 3…) : ordre de la bande ; sans numéro, à la suite dans l'ordre de la feuille
     picks = picks
       .map((p, i) => [p, i])
@@ -784,8 +810,8 @@ if (typeof ccAlMountFilter === 'function')
         sb.textContent = 'Épuisé';
         b.append(sb);
       }
-      b.onclick = () => showItem(p, true);
-      box.append(b);
+      b.onclick = () => ccOpenPick(p);
+box.append(b);
     });
   };
   window.ccRenderFeatured();
@@ -981,12 +1007,24 @@ ccDetailSteps.push((html, p) => {
   let picks = [];
   if (Array.isArray(p.pair) && p.pair.length) {
     // choix manuel : colonne « pair » de la feuille produits (ids séparés par des virgules)
-    picks = p.pair.map((id) => ccAll.find((x) => x.id === id)).filter((x) => x && x.id !== p.id).slice(0, 4);
+    picks = [...new Set(p.pair)]
+  .map(ccFindPick)
+  .filter((x) =>
+    x &&
+    x.id !== p.id &&
+    (!ccAlOn() || ccAlPass(x))
+  )
+  .slice(0, 4);
   } else {
     // automatique : un produit par catégorie différente (indépendant des noms de catégories)
     const byCat = new Map();
     items.forEach((x) => {
-      if (x.id === p.id || x.cat === p.cat || !x.name) return;
+      if (
+  x.id === p.id ||
+  x.cat === p.cat ||
+  !x.name ||
+  (ccAlOn() && !ccAlPass(x))
+) return;
       if (!byCat.has(x.cat)) byCat.set(x.cat, []);
       byCat.get(x.cat).push(x);
     });
@@ -1000,11 +1038,9 @@ ccDetailSteps.push((html, p) => {
 });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-pair]');
-  if (b)
-    showItem(
-      ccAll.find((x) => x.id === +b.dataset.pair),
-      true,
-    );
+  if (b) {
+  ccOpenPick(ccFindPick(Number(b.dataset.pair)));
+}
 });
 showItem(current);
 
@@ -1524,7 +1560,7 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   document.body.append(dialog);
   if (window.ccWatchShopDialog) window.ccWatchShopDialog(dialog);
   function draw() {
-    shop.innerHTML = `<header class="cc-shop-head"><small>L’UNIVERS CLUB CAFÉ</small><h2>La Boutique</h2><p>Prolongez l’expérience Club Café chez vous.</p><div class="cc-shop-indicators" role="group" aria-label="Pages de la boutique"></div></header><div class="cc-shop-track">${goods.map((g, i) => `<button type="button" class="cc-shop-card" data-shop="${i}"><img ${ccImgAttrsHtml(g.img)} alt="${g.fr}" loading="lazy" decoding="async"><span class="cc-shop-copy"><strong>${g.fr}</strong><small>${g.desc}</small><span class="cc-shop-price">${g.price}<i aria-hidden="true">↗</i></span></span></button>`).join('')}</div>${provisional ? '<p class="cc-shop-note">Illustrations et prix provisoires</p>' : ''}`;
+    shop.innerHTML = `<header class="cc-shop-head"><small>L’UNIVERS CLUB CAFÉ</small><h2>La Boutique</h2><p>Prolongez l’expérience Club Café chez vous.</p><div class="cc-shop-indicators" role="group" aria-label="Pages de la boutique"></div></header><div class="cc-shop-track">${goods.map((g, i) => `<button type="button" class="cc-shop-card" data-shop="${i}" style="position:relative">${g.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img ${ccImgAttrsHtml(g.img)} alt="${g.fr}" loading="lazy" decoding="async"><span class="cc-shop-copy"><strong>${g.fr}</strong><small>${g.desc}</small><span class="cc-shop-price">${g.price}<i aria-hidden="true">↗</i></span></span></button>`).join('')}</div>${provisional ? '<p class="cc-shop-note">Illustrations et prix provisoires</p>' : ''}`;
     const track = shop.querySelector('.cc-shop-track'),
       dots = shop.querySelector('.cc-shop-indicators');
     let stops = [];
@@ -1570,14 +1606,49 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     } else window.addEventListener('resize', layout, { passive: true });
     layout();
   }
-  shop.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-shop]');
-    if (!b) return;
-    const g = goods[+b.dataset.shop];
-    dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button><img ${ccImgAttrsHtml(g.img, true)} alt="${g.fr}"><h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p>${provisional ? '<p>Illustration et prix provisoire.</p>' : ''}`;
-    dialog.querySelector('button').onclick = () => dialog.close();
-    dialog.showModal();
-  });
+  let openedId = null;
+
+function openGood(g) {
+  if (!g) return;
+
+  openedId = g.id;
+
+  dialog.innerHTML = `
+    <button type="button" aria-label="Fermer">×</button>
+
+    ${g.soldout
+      ? '<span class="soldout-badge">Épuisé</span>'
+      : ''}
+
+    <img ${ccImgAttrsHtml(g.img, true)} alt="${g.fr}">
+
+    <h2>${g.fr}</h2>
+
+    <strong>${g.price}</strong>
+
+    <p>${g.desc}</p>
+
+    ${provisional
+      ? '<p>Illustration et prix provisoire.</p>'
+      : ''}
+  `;
+
+  dialog.querySelector('button').onclick = () => dialog.close();
+
+  if (!dialog.open) dialog.showModal();
+
+  dialog.scrollTop = 0;
+}
+
+window.ccOpenShopById = (id) => {
+  openGood(goods.find((g) => g.id === id));
+};
+
+shop.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-shop]');
+
+  if (b) openGood(goods[Number(b.dataset.shop)]);
+});
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
@@ -1587,16 +1658,31 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   const shopFallbackImg = goods[0].img;
   function useShop(list) {
     const next = Array.isArray(list)
-      ? list.map((g) => ({ fr: safe(g.fr), desc: safe(g.desc || ''), price: safe(g.price || ''), img: safe(g.img || shopFallbackImg) }))
+      ? list.map((g) => ({
+    id: g.id,
+    soldout: g.soldout === true,
+    fr: safe(g.fr || g.name || ''),
+    desc: safe(g.desc || ''),
+    price: safe(g.price || ''),
+    img: safe(g.img || shopFallbackImg)
+  }))
       : [];
     provisional = !next.length;
     goods.length = 0;
     Array.prototype.push.apply(goods, next.length ? next : shopDefaults);
   }
   window.ccSetShopGoods = (list) => {
-    useShop(list);
-    draw();
-  };
+  useShop(list);
+  draw();
+
+  if (dialog.open) {
+    const updated =
+      openedId && goods.find((g) => g.id === openedId);
+
+    if (updated) openGood(updated);
+    else dialog.close();
+  }
+};
   if (window.ccShopData) useShop(window.ccShopData);
   draw();
 })();
