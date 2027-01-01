@@ -1622,7 +1622,9 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button>
       ${g.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}
       <img ${ccImgAttrsHtml(g.img, true)} alt="${g.fr}">
-      <h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p>
+      <h2>${g.fr}</h2>
+<strong>${g.price}</strong>
+<p>${g.detail || g.desc}</p>
       ${provisional ? '<p>Illustration et prix provisoire.</p>' : ''}`;
     dialog.querySelector('button').onclick = () => dialog.close();
     if (!dialog.open) dialog.showModal();
@@ -1644,7 +1646,9 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     const next = Array.isArray(list)
       ? list.map((g) => ({
           id: g.id, soldout: g.soldout === true,
-          fr: safe(g.fr || g.name || ''), desc: safe(g.desc || ''),
+          fr: safe(g.fr || g.name || ''),
+desc: safe(g.desc || ''),
+detail: safe(g.detail || ''),
           price: safe(g.price || ''), img: safe(g.img || shopFallbackImg)
         }))
       : [];
