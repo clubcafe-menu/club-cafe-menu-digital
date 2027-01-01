@@ -267,7 +267,40 @@ function ccScrollToList() {
   const stuck = (chipsBar ? chipsBar.offsetHeight : 0) + (subBar && !subBar.hidden ? subBar.offsetHeight + 8 : 0);
   const offset = stuck + (subBar && !subBar.hidden ? 6 : 82);
   const target = document.getElementById('listTitle');
-  const top = window.scrollY + target.getBoundingClientRect().top - offset;
+  const shop = document.getElementById('ccBoutique');
+const heading = shop?.querySelector('.cc-shop-head h2');
+const nav = document.querySelector('.home .nav');
+
+let delta = target.getBoundingClientRect().top - offset;
+
+if (
+  heading?.getClientRects().length &&
+  nav?.getClientRects().length &&
+  !products.classList.contains('cc-grouped') &&
+  !ccAlOn() &&
+  products.querySelector('.cc-carousel-slot')
+) {
+  const box = heading.getBoundingClientRect();
+
+  const edge =
+    nav.getBoundingClientRect().bottom - box.height * 0.28;
+
+  const gap = parseFloat(getComputedStyle(shop).marginTop) || 0;
+
+  const desiredGap = gap + edge + delta - box.top;
+
+  const nextGap = Math.max(0, Math.min(64, desiredGap));
+
+  shop.style.setProperty(
+    'margin-top',
+    nextGap + 'px',
+    'important'
+  );
+
+  delta = heading.getBoundingClientRect().top - edge;
+}
+
+const top = window.scrollY + delta;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   ccBarKeepUntil = Date.now() + 1400;
   ccBarPinned = true;
@@ -310,6 +343,7 @@ document.getElementById('ccSubcats')?.addEventListener('click', (e) => {
 });
 const ccAlOn = () => typeof ccAlIsActive === 'function' && ccAlIsActive();
 function renderProducts() {
+  document.getElementById('ccBoutique')?.style.removeProperty('margin-top');
   let q = ccNormalize(search.value);
   const ccTabs = ccSubTabs(selected);
   if (ccSubFor !== selected || !ccTabs.some((t) => t[0] === ccSub)) {
