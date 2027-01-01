@@ -83,3 +83,55 @@ dialog.cc-alf-dialog::backdrop{background:rgba(30,18,12,.55)}
 /* pastille « nombre d'allergènes exclus » sur le bouton de la barre du bas */
 .nav .cc-nav-badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#792b40;color:#fff;border:1.5px solid #f4e7d5;font:700 10px/14px system-ui,sans-serif;font-style:normal;text-align:center;text-shadow:none;pointer-events:none}
 .nav .cc-nav-badge[hidden]{display:none}
+
+/* Les menus restent consultables à part pendant le filtrage. */
+.product .cc-menu-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  gap: 5px;
+  padding: 6px 9px;
+  margin: 0 0 8px;
+  background: #ffdf97;
+  border: 1px solid #efc579;
+  color: #562b11;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 2px 8px rgba(40,5,18,.2);
+}
+.product .cc-menu-badge > span { font-size: 16px; line-height: 1; }
+.cc-menu-notice,
+.cc-menu-detail .cc-menu-notice {
+  display: block;
+  padding: 10px 12px;
+  margin: 10px 0 0;
+  border: 1px solid #dbb573;
+  border-radius: 12px;
+  color: #663614;
+  background: #fff4d9;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.cc-menu-notice strong { display: block; }
+.cc-menu-detail h3 { font-size: 17px; margin: 0; }
+.cc-menu-detail > p:not(.cc-al-notice),
+.cc-menu-table-note { margin: 10px 0; font-size: 14px; line-height: 1.5; }
+.cc-menu-detail .cc-al-table-link {
+  padding: 8px 12px;
+  background: #792039;
+  color: #fffaf0;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.cc-menu-declared { margin: 12px 0; font-size: 13px; }
+.cc-menu-declared summary { font-weight: 700; cursor: pointer; }
+.cc-menu-declared p, .cc-menu-declared h4 { margin: 8px 0; }
+.cc-menu-detail .cc-al-notice { color: #674933; font-size: 12px; }
+.cc-menu-pending { font-weight: 700; }
+.cc-al-scroll thead th.cc-al-highlight { background: #ffe1a3; color: #582809; }
+.cc-al-scroll td.cc-al-highlight { background: #fff1d2; }

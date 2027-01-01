@@ -80,6 +80,14 @@ function renderChips() {
       }),
   );
 }
+function ccCardLabel(p) {
+  if (p.cat === 'menus' && ccAlOn()) {
+    return '<span class="cc-menu-badge"><span aria-hidden="true">⚠︎</span> Allergènes selon vos choix</span>';
+  }
+  const label = p.cat === 'menus' ? 'Formule' : p.cat === 'cafes' ? 'Café' :
+    p.cat === 'desserts' ? 'Pause sucrée' : p.cat === 'froids' ? 'Boisson fraîche' : 'À découvrir';
+  return `<span class="product-label">${label}</span>`;
+}
 function ccCards(list, carousel = false) {
   // les produits épuisés passent en fin de liste (ordre d'origine conservé dans chaque groupe)
   list = [...list.filter((p) => !p.soldout), ...list.filter((p) => p.soldout)];
@@ -87,7 +95,7 @@ function ccCards(list, carousel = false) {
     .map((p, i) =>
       p.cat === 'offres'
         ? `<button class="product offer-card${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Découvrir ${safe(p.name)}"><span class="offer-badge">✦ ${safe(p.badge)}</span><div class="offer-photos"><img ${ccImgAttrs(p.img)} alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144"><img ${ccImgAttrs(p.second)} alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="144" height="144"></div><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="offer-bottom"><span class="price">${safe(p.price)}</span><span class="offer-view" aria-hidden="true">↗</span></span>${ccIsDemo(p) ? '<span class="offer-disclaimer">Prix fictif · Démonstration</span>' : ''}</button>`
-        : `<button class="product${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Voir ${safe(p.name)}${p.soldout ? ' (épuisé)' : ''}">${p.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img ${ccImgAttrs(p.img)} alt="${safe(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="180" height="180"><span class="product-label">${p.cat === 'menus' ? 'Formule' : p.cat === 'cafes' ? 'Café' : p.cat === 'desserts' ? 'Pause sucrée' : p.cat === 'froids' ? 'Boisson fraîche' : 'À découvrir'}</span><h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="price">${safe(p.price)}</span><span class="view" aria-hidden="true">↗</span></button>`,
+        : `<button class="product${p.soldout ? ' soldout' : ''}" data-id="${p.id}" aria-label="Voir ${safe(p.name)}${p.cat === 'menus' && ccAlOn() ? ', hors filtre, allergènes selon vos choix' : ''}${p.soldout ? ' (épuisé)' : ''}">${p.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}<img ${ccImgAttrs(p.img)} alt="${safe(p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="180" height="180">${ccCardLabel(p)}<h3>${safe(p.name)}</h3><p>${safe(p.desc)}</p><span class="price">${safe(p.price)}</span><span class="view" aria-hidden="true">↗</span></button>`,
     )
     .map((card) => carousel ? `<div class="cc-carousel-slot">${card}</div>` : card)
     .join('');
@@ -268,39 +276,39 @@ function ccScrollToList() {
   const offset = stuck + (subBar && !subBar.hidden ? 6 : 82);
   const target = document.getElementById('listTitle');
   const shop = document.getElementById('ccBoutique');
-const heading = shop?.querySelector('.cc-shop-head h2');
-const nav = document.querySelector('.home .nav');
+  const heading = shop?.querySelector('.cc-shop-head h2');
+  const nav = document.querySelector('.home .nav');
 
-let delta = target.getBoundingClientRect().top - offset;
+  let delta = target.getBoundingClientRect().top - offset;
 
-if (
-  heading?.getClientRects().length &&
-  nav?.getClientRects().length &&
-  !products.classList.contains('cc-grouped') &&
-  !ccAlOn() &&
-  products.querySelector('.cc-carousel-slot')
-) {
-  const box = heading.getBoundingClientRect();
+  if (
+    heading?.getClientRects().length &&
+    nav?.getClientRects().length &&
+    !products.classList.contains('cc-grouped') &&
+    !ccAlOn() &&
+    products.querySelector('.cc-carousel-slot')
+  ) {
+    const box = heading.getBoundingClientRect();
 
-  const edge =
-    nav.getBoundingClientRect().bottom - box.height * 0.28;
+    const edge =
+      nav.getBoundingClientRect().bottom - box.height * 0.28;
 
-  const gap = parseFloat(getComputedStyle(shop).marginTop) || 0;
+    const gap = parseFloat(getComputedStyle(shop).marginTop) || 0;
 
-  const desiredGap = gap + edge + delta - box.top;
+    const desiredGap = gap + edge + delta - box.top;
 
-  const nextGap = Math.max(0, Math.min(64, desiredGap));
+    const nextGap = Math.max(0, Math.min(64, desiredGap));
 
-  shop.style.setProperty(
-    'margin-top',
-    nextGap + 'px',
-    'important'
-  );
+    shop.style.setProperty(
+      'margin-top',
+      nextGap + 'px',
+      'important'
+    );
 
-  delta = heading.getBoundingClientRect().top - edge;
-}
+    delta = heading.getBoundingClientRect().top - edge;
+  }
 
-const top = window.scrollY + delta;
+  const top = window.scrollY + delta;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   ccBarKeepUntil = Date.now() + 1400;
   ccBarPinned = true;
@@ -342,6 +350,22 @@ document.getElementById('ccSubcats')?.addEventListener('click', (e) => {
   ccScrollToList();
 });
 const ccAlOn = () => typeof ccAlIsActive === 'function' && ccAlIsActive();
+// Les formules restent consultables à part, sans entrer dans le total filtré.
+function ccSplitResults(list) {
+  if (!ccAlOn()) return { matches: list, menus: [], unknown: [] };
+  const matches = [], menus = [], unknown = [];
+  for (const p of list) {
+    if (p.cat === 'menus') menus.push(p);
+    else if (ccAlPass(p)) matches.push(p);
+    else if (!ccAllergenData(p).verified) unknown.push(p);
+  }
+  return { matches, menus, unknown };
+}
+function ccMenuGroup(menus) {
+  if (!menus.length) return '';
+  return `<section class="cc-result-group cc-menu-group"><h3>Les menus</h3>
+    ${ccMenuNotice()}<div class="products">${ccCards(menus)}</div></section>`;
+}
 function renderProducts() {
   document.getElementById('ccBoutique')?.style.removeProperty('margin-top');
   let q = ccNormalize(search.value);
@@ -357,18 +381,10 @@ function renderProducts() {
   let matches = (p) => !q || q.split(/\s+/).every((w) => ccNormalize(p.name + ' ' + p.desc).includes(w));
   let grouped = !!q || globalFilter;
   ccRenderSubs(!grouped, ccTabs);
-  let list = (
+  const candidates = (
     grouped ? [...menuItems, ...items, ...offers].filter((p) => !globalFilter || window.ccFilterMatch(p)) : source
   ).filter(matches);
-  // filtre « allergènes à éviter » : s'applique à la liste affichée (catégorie, recherche ou filtre global)
-  let ccAlHidden = 0,
-    ccAlUnknown = [];
-  if (ccAlOn()) {
-    const before = list;
-    list = before.filter(ccAlPass); // confirmés sans l'allergène
-    ccAlUnknown = before.filter((p) => !ccAllergenData(p).verified); // fiche non vérifiée : liste repliée, jamais mélangée
-    ccAlHidden = before.length - list.length - ccAlUnknown.length; // contiennent l'allergène (ou des traces)
-  }
+  const { matches: list, menus, unknown } = ccSplitResults(candidates);
   document.getElementById('listTitle').textContent =
     selected === 'menus' ? 'Les menus' : cats.find((c) => c.id === selected)?.name || selected;
   document.querySelector('.eyebrow').textContent =
@@ -380,26 +396,29 @@ function renderProducts() {
   document.querySelector('.headingNote').textContent = '';
   const title = document.getElementById('listTitle');
   if (globalFilter) title.textContent = 'Résultats : ' + ccFilters.find((f) => f[0] === ccFilter)[1];
-  if (q) title.textContent = 'Résultats de recherche' + ' · ' + list.length;
+  if (q) title.textContent = menus.length && !list.length
+    ? 'Menus hors filtre · ' + menus.length
+    : 'Résultats de recherche · ' + list.length;
   else if (globalFilter) title.textContent += ' · ' + list.length;
   ccRenderFavorites();
   products.classList.toggle('offers-grid', !grouped && selected === 'offres');
-  products.innerHTML = list.length
-    ? grouped
-      ? ccGroups(list)
-      : ccCards(list, true)
-    : !menuItems.length && !items.length && !offers.length
-      ? '<p class="empty cc-empty">La carte est momentanément indisponible. Vérifiez votre connexion puis rechargez la page.</p>'
-    : ccAlOn()
-      ? '<p class="empty cc-empty">Aucun produit confirmé sans ces allergènes dans cette vue.</p>'
-      : !grouped && ccSubFixed[selected]
-        ? '<p class="empty cc-empty">Aucun produit pour le moment.</p>'
-        : '<p class="empty cc-empty">Aucun produit trouvé. Essayez une autre recherche.</p>';
+  if (list.length || menus.length) {
+    products.innerHTML = grouped
+      ? ccGroups(list) + ccMenuGroup(menus)
+      : ccCards(menus.length ? menus : list, true);
+  } else {
+    const message = !menuItems.length && !items.length && !offers.length
+      ? 'La carte est momentanément indisponible. Vérifiez votre connexion puis rechargez la page.'
+      : ccAlOn() ? 'Aucun produit ne correspond au filtre allergènes dans cette vue.'
+      : !grouped && ccSubFixed[selected] ? 'Aucun produit pour le moment.'
+      : 'Aucun produit trouvé. Essayez une autre recherche.';
+    products.innerHTML = `<p class="empty cc-empty">${message}</p>`;
+  }
   products.classList.toggle('cc-grouped', !!grouped);
   ccBindCards(products);
   if (typeof ccAlSetNote === 'function') {
-    ccAlSetNote(ccAlHidden, ccAlUnknown.length);
-    ccAlSetUnknown(ccAlUnknown);
+    ccAlSetNote(!grouped && menus.length > 0);
+    ccAlSetUnknown(unknown);
   }
   if (window.ccAlSync) window.ccAlSync();
 }
@@ -428,12 +447,12 @@ function ccRenderFavorites() {
   if (!panel) return;
 
   const saved = ccAll.filter((p) => ccFav.has(p.id));
-  const visible = ccAlOn() ? saved.filter(ccAlPass) : saved;
-  const note = visible.length < saved.length
+  const { matches: visible, menus } = ccSplitResults(saved);
+  const note = visible.length + menus.length < saved.length
     ? '<p class="club-page-note">Certains favoris sont masqués par le filtre Allergènes.</p>'
     : '';
   panel.innerHTML = saved.length
-    ? note + ccGroups(visible)
+    ? note + ccGroups(visible) + ccMenuGroup(menus)
     : '<p class="club-page-note">Aucun favori enregistré. Touchez le cœur dans la fiche d’un produit pour le retrouver ici.</p>';
   ccBindCards(panel);
 }
@@ -653,6 +672,13 @@ if (typeof ccAlMountFilter === 'function')
     onChange: () => {
       renderProducts();
       if (window.ccRenderFeatured) window.ccRenderFeatured();
+      // La barre de navigation reste accessible pendant la consultation d’une fiche.
+      const detail = document.getElementById('mobileDetail');
+      if (current && detail?.classList.contains('open')) {
+        const top = detail.scrollTop;
+        showItem(current, true);
+        detail.scrollTop = top;
+      }
     },
     toList: ccScrollToList,
     openTable: () => window.ccOpenAllergens && window.ccOpenAllergens(),
@@ -734,29 +760,20 @@ if (typeof ccAlMountFilter === 'function')
   sync();
 })();
 
+// Les anciens instantanés ne contiennent pas les identifiants de la boutique.
+// Les produits restent visibles en boutique, sans inventer de correspondance.
 function ccShopProducts() {
   return (window.ccShopData || []).filter((p) =>
-    p &&
-    p.cat === 'boutique' &&
-    Number.isSafeInteger(p.id) &&
-    p.id > 0 &&
-    p.name
+    p && p.cat === 'boutique' && Number.isSafeInteger(p.id) && p.id > 0 && p.name
   );
 }
-
 function ccFindPick(id) {
-  return ccAll.find((p) => p.id === id)
-    || ccShopProducts().find((p) => p.id === id);
+  return ccAll.find((p) => p.id === id) || ccShopProducts().find((p) => p.id === id);
 }
-
 function ccOpenPick(p) {
   if (!p) return;
-
-  if (p.cat === 'boutique') {
-    window.ccOpenShopById(p.id);
-  } else {
-    showItem(p, true);
-  }
+  if (p.cat === 'boutique') window.ccOpenShopById(p.id);
+  else showItem(p, true);
 }
 
 (() => {
@@ -764,8 +781,7 @@ function ccOpenPick(p) {
   if (!box) return;
   window.ccRenderFeatured = () => {
     const all = [...items, ...menuItems, ...offers];
-    let picks = [...all, ...ccShopProducts()]
-  .filter((p) => p.featured);
+    let picks = [...all, ...ccShopProducts()].filter((p) => p.featured);
     // numéros dans la colonne « featured » (1, 2, 3…) : ordre de la bande ; sans numéro, à la suite dans l'ordre de la feuille
     picks = picks
       .map((p, i) => [p, i])
@@ -811,7 +827,7 @@ function ccOpenPick(p) {
         b.append(sb);
       }
       b.onclick = () => ccOpenPick(p);
-box.append(b);
+      box.append(b);
     });
   };
   window.ccRenderFeatured();
@@ -1007,24 +1023,14 @@ ccDetailSteps.push((html, p) => {
   let picks = [];
   if (Array.isArray(p.pair) && p.pair.length) {
     // choix manuel : colonne « pair » de la feuille produits (ids séparés par des virgules)
-    picks = [...new Set(p.pair)]
-  .map(ccFindPick)
-  .filter((x) =>
-    x &&
-    x.id !== p.id &&
-    (!ccAlOn() || ccAlPass(x))
-  )
-  .slice(0, 4);
+    picks = [...new Set(p.pair)].map(ccFindPick)
+      .filter((x) => x && x.id !== p.id && (!ccAlOn() || ccAlPass(x)))
+      .slice(0, 4);
   } else {
     // automatique : un produit par catégorie différente (indépendant des noms de catégories)
     const byCat = new Map();
     items.forEach((x) => {
-      if (
-  x.id === p.id ||
-  x.cat === p.cat ||
-  !x.name ||
-  (ccAlOn() && !ccAlPass(x))
-) return;
+      if (x.id === p.id || x.cat === p.cat || !x.name || (ccAlOn() && !ccAlPass(x))) return;
       if (!byCat.has(x.cat)) byCat.set(x.cat, []);
       byCat.get(x.cat).push(x);
     });
@@ -1038,9 +1044,7 @@ ccDetailSteps.push((html, p) => {
 });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-pair]');
-  if (b) {
-  ccOpenPick(ccFindPick(Number(b.dataset.pair)));
-}
+  if (b) ccOpenPick(ccFindPick(Number(b.dataset.pair)));
 });
 showItem(current);
 
@@ -1170,11 +1174,14 @@ function ccSubmitSearch() {
       box.hidden = true;
       return;
     }
-    const matches = ccAll.filter((p) => q.split(/\s+/).every((w) => ccNormalize(p.name).includes(w))).slice(0, 5);
+    const matches = ccAll.filter((p) =>
+      (!ccAlOn() || p.cat === 'menus' || ccAlPass(p)) &&
+      q.split(/\s+/).every((w) => ccNormalize(p.name).includes(w))
+    ).slice(0, 5);
     for (const p of matches) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = p.name;
+      b.textContent = p.name + (ccAlOn() && p.cat === 'menus' ? ' · Hors filtre' : '');
       b.addEventListener('pointerdown', (e) => e.preventDefault());
       b.onclick = () => {
         search.value = p.name;
@@ -1220,19 +1227,21 @@ function ccSubmitSearch() {
   count.setAttribute('aria-live', 'polite');
   ccTools.append(count);
   function counts() {
-    const n = products.querySelectorAll('.product').length;
-    const label = n + ' ' + (n === 1 ? 'produit' : 'produits');
+    const separate = products.querySelectorAll('.cc-menu-badge').length;
+    const n = products.querySelectorAll('.product').length - separate;
+    const label = n + ' ' + (n === 1 ? 'produit' : 'produits') +
+      (separate ? ' · Menus hors filtre (' + separate + ')' : '');
     if (count.textContent !== label) count.textContent = label;
+    const q = ccNormalize(search.value);
+    const candidates = ccAll.filter((p) => !q ||
+      q.split(/\s+/).every((w) => ccNormalize(p.name + ' ' + p.desc).includes(w)));
+    const filtered = ccAlOn() ? candidates.filter(ccAlPass) : candidates;
+    const excludedMenus = ccAlOn() ? candidates.filter(p => p.cat === 'menus').length : 0;
     for (const o of ccSelect.options) {
       const f = ccFilters.find((x) => x[0] === o.value);
-      const k = ccAll.filter((p) => {
-        const q = ccNormalize(search.value);
-        return (
-          (!q || q.split(/\s+/).every((w) => ccNormalize(p.name + ' ' + p.desc).includes(w))) &&
-          ccFilterHas(o.value, p)
-        );
-      }).length;
-      const t = f[1] + ' (' + k + ')';
+      const k = filtered.filter(p => ccFilterHas(o.value, p)).length;
+      const t = f[1] + ' (' + k + ')' +
+        (o.value === 'all' && excludedMenus ? ' · Menus hors filtre (' + excludedMenus + ')' : '');
       if (o.textContent !== t) o.textContent = t;
     }
   }
@@ -1607,48 +1616,23 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     layout();
   }
   let openedId = null;
-
-function openGood(g) {
-  if (!g) return;
-
-  openedId = g.id;
-
-  dialog.innerHTML = `
-    <button type="button" aria-label="Fermer">×</button>
-
-    ${g.soldout
-      ? '<span class="soldout-badge">Épuisé</span>'
-      : ''}
-
-    <img ${ccImgAttrsHtml(g.img, true)} alt="${g.fr}">
-
-    <h2>${g.fr}</h2>
-
-    <strong>${g.price}</strong>
-
-    <p>${g.desc}</p>
-
-    ${provisional
-      ? '<p>Illustration et prix provisoire.</p>'
-      : ''}
-  `;
-
-  dialog.querySelector('button').onclick = () => dialog.close();
-
-  if (!dialog.open) dialog.showModal();
-
-  dialog.scrollTop = 0;
-}
-
-window.ccOpenShopById = (id) => {
-  openGood(goods.find((g) => g.id === id));
-};
-
-shop.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-shop]');
-
-  if (b) openGood(goods[Number(b.dataset.shop)]);
-});
+  function openGood(g) {
+    if (!g) return;
+    openedId = g.id;
+    dialog.innerHTML = `<button type="button" aria-label="Fermer">×</button>
+      ${g.soldout ? '<span class="soldout-badge">Épuisé</span>' : ''}
+      <img ${ccImgAttrsHtml(g.img, true)} alt="${g.fr}">
+      <h2>${g.fr}</h2><strong>${g.price}</strong><p>${g.desc}</p>
+      ${provisional ? '<p>Illustration et prix provisoire.</p>' : ''}`;
+    dialog.querySelector('button').onclick = () => dialog.close();
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  window.ccOpenShopById = (id) => openGood(goods.find((g) => g.id === id));
+  shop.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-shop]');
+    if (b) openGood(goods[Number(b.dataset.shop)]);
+  });
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
@@ -1659,30 +1643,24 @@ shop.addEventListener('click', (e) => {
   function useShop(list) {
     const next = Array.isArray(list)
       ? list.map((g) => ({
-    id: g.id,
-    soldout: g.soldout === true,
-    fr: safe(g.fr || g.name || ''),
-    desc: safe(g.desc || ''),
-    price: safe(g.price || ''),
-    img: safe(g.img || shopFallbackImg)
-  }))
+          id: g.id, soldout: g.soldout === true,
+          fr: safe(g.fr || g.name || ''), desc: safe(g.desc || ''),
+          price: safe(g.price || ''), img: safe(g.img || shopFallbackImg)
+        }))
       : [];
     provisional = !next.length;
     goods.length = 0;
     Array.prototype.push.apply(goods, next.length ? next : shopDefaults);
   }
   window.ccSetShopGoods = (list) => {
-  useShop(list);
-  draw();
-
-  if (dialog.open) {
-    const updated =
-      openedId && goods.find((g) => g.id === openedId);
-
-    if (updated) openGood(updated);
-    else dialog.close();
-  }
-};
+    useShop(list);
+    draw();
+    if (dialog.open) {
+      const updated = openedId && goods.find((g) => g.id === openedId);
+      if (updated) openGood(updated);
+      else dialog.close();
+    }
+  };
   if (window.ccShopData) useShop(window.ccShopData);
   draw();
 })();

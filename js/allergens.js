@@ -47,10 +47,36 @@ function ccAllergenData(p) {
     dateState === 'expired' ? 'date de vérification trop ancienne' : 'date invalide, future ou mal formatée';
   return {verified, expired: dateState === 'expired', reason, a:a.filter(k=>valid.has(k)), t:t.filter(k=>valid.has(k))};
 }
+// Les menus sont des ensembles de choix. Ils ne constituent pas des résultats du filtre.
+function ccMenuNotice() {
+  return `<div class="cc-menu-notice"><strong>Menus hors filtre</strong>
+    Les allergènes varient selon vos choix. Vérifiez chaque produit avec notre équipe.</div>`;
+}
 function ccAllergenDetail(p) {
   const d = ccAllergenData(p);
   const labels = (keys, type) => ccAllergens.filter(x => keys.includes(x[0])).map(x => `
     <span class="cc-al-chip cc-al-chip--${type}">${x[2] ? `<span class="cc-al-emoji" aria-hidden="true">${x[2]}</span>` : ''}<span>${x[1]}</span></span>`).join('');
+  if (p.cat === 'menus') {
+    const active = ccAlIsActive();
+    const declared = d.verified ? `
+      <details class="cc-menu-declared">
+        <summary>Déclarations pour l’ensemble des choix</summary>
+        <p>Ces données regroupent les différentes options du menu. Vérifiez la fiche de chaque produit choisi.</p>
+        <h4>Allergènes déclarés</h4>
+        <div class="cc-al-chips">${labels(d.a, 'contains') || 'Aucun déclaré'}</div>
+        <h4>Traces possibles</h4>
+        <div class="cc-al-chips">${labels(d.t, 'trace') || 'Aucune déclarée'}</div>
+        <p class="cc-al-date">Fiche vérifiée le ${p.allergens_updated}.</p>
+      </details>` : '<p class="cc-menu-pending">Fiche non vérifiée. Demandez les informations à notre équipe.</p>';
+    return `<section class="cc-extra cc-al-detail cc-menu-detail">
+      <h3>Allergènes selon vos choix</h3>
+      ${active ? `<p class="cc-menu-notice"><strong>Ce menu est hors filtre.</strong>Vous souhaitez éviter ${ccAlNames().join(', ')}.</p>` : ''}
+      <p>Vérifiez chaque produit du menu, y compris les options et suppléments, avec notre équipe avant de commander.</p>
+      <button type="button" class="cc-al-table-link" data-cc-allergens><span aria-hidden="true">▦</span>Consulter les allergènes<span class="cc-al-arrow" aria-hidden="true">›</span></button>
+      ${declared}
+      <p class="cc-al-notice">En cas d’allergie, signalez-la à notre équipe. Le filtre ne garantit pas l’absence de contamination croisée.</p>
+    </section>`;
+  }
   return `<section class="cc-extra cc-al-detail">
     <div class="cc-al-header"><h3>Allergènes</h3><span class="cc-al-info" aria-hidden="true">ⓘ</span></div>
     ${d.verified ? `
@@ -66,13 +92,22 @@ function ccAllergenDetail(p) {
 }
 function ccMountAllergens(root) {
   const selected = new Set();
-  root.innerHTML += `<div class="cc-al-panel"><p class="cc-al-warning">En cas d’allergie, consultez notre équipe avant de consommer. L’absence déclarée ne garantit pas l’absence de contamination croisée. Les options et suppléments doivent être vérifiés séparément.</p><fieldset><legend>Allergènes à éviter</legend><div class="cc-al-options">${ccAllergens.map(x=>`<label><input type="checkbox" value="${x[0]}"> ${x[2]} ${x[1]}</label>`).join('')}</div></fieldset><button type="button" class="cc-al-reset">Réinitialiser</button><label class="cc-al-search">Rechercher un produit<input type="search" placeholder="Nom du produit"></label><p class="cc-al-count" role="status"></p><p class="cc-al-legend">● Contient · ▲ Traces possibles · — Non déclaré · ? À vérifier</p><div class="cc-al-scroll" tabindex="0" role="region" aria-label="Tableau des allergènes"><table><caption>Tableau des allergènes par produit</caption><thead><tr><th scope="col">Produit</th>${ccAllergens.map(x=>`<th scope="col">${x[1]}</th>`).join('')}</tr></thead><tbody></tbody></table></div></div>`;
+  root.innerHTML += `<div class="cc-al-panel"><p class="cc-al-warning">En cas d’allergie, consultez notre équipe avant de consommer. L’absence déclarée ne garantit pas l’absence de contamination croisée. Les options et suppléments doivent être vérifiés séparément.</p><p class="cc-menu-table-note">Pour les menus, recherchez chaque produit choisi. Ce tableau possède son propre filtre.</p><p class="cc-menu-table-note cc-al-context"></p><fieldset><legend>Allergènes à éviter</legend><div class="cc-al-options">${ccAllergens.map(x=>`<label><input type="checkbox" value="${x[0]}"> ${x[2]} ${x[1]}</label>`).join('')}</div></fieldset><button type="button" class="cc-al-reset">Réinitialiser</button><label class="cc-al-search">Rechercher un produit<input type="search" placeholder="Nom du produit"></label><p class="cc-al-count" role="status"></p><p class="cc-al-legend">● Contient · ▲ Traces possibles · — Non déclaré · ? À vérifier</p><div class="cc-al-scroll" tabindex="0" role="region" aria-label="Tableau des allergènes"><table><caption>Tableau des allergènes par produit</caption><thead><tr><th scope="col">Produit</th>${ccAllergens.map(x=>`<th scope="col">${x[1]}</th>`).join('')}</tr></thead><tbody></tbody></table></div></div>`;
   const panel=root.querySelector('.cc-al-panel'), input=panel.querySelector('input[type=search]');
   function draw(){
-    const all=[...menuItems,...offers,...items];
-    const list=all.filter(p=>{const d=ccAllergenData(p);return ccNormalize(p.name).includes(ccNormalize(input.value)) && (!selected.size || (d.verified && [...selected].every(k=>!d.a.includes(k)&&!d.t.includes(k))));});
+    const context = panel.querySelector('.cc-al-context');
+    context.hidden = !ccAlIsActive();
+    context.textContent = ccAlIsActive()
+      ? 'Colonnes surlignées selon votre sélection sur la carte · ' + ccAlNames().join(', ')
+      : '';
+    panel.querySelectorAll('thead th').forEach((cell, index) => {
+      if (index) cell.classList.toggle('cc-al-highlight', ccAlSel.has(ccAllergens[index - 1][0]));
+    });
+    const all=[...offers,...items];
+    const q = ccNormalize(input.value);
+    const list = all.filter(p => ccNormalize(p.name).includes(q) && ccAlMatches(p, selected));
     panel.querySelector('.cc-al-count').textContent=`${list.length} produit(s) sur ${all.length}. `+(selected.size?'Les fiches non vérifiées et les allergènes sélectionnés (y compris les traces) sont exclus. Aucun résultat ne garantit une consommation sans risque.':'');
-    panel.querySelector('tbody').innerHTML=list.map(p=>{const d=ccAllergenData(p);return `<tr><th scope="row">${safe(p.name)}</th>${ccAllergens.map(([k])=>{const s=!d.verified?'unknown':d.a.includes(k)?'contains':d.t.includes(k)?'trace':'absent';const v={unknown:['?','À vérifier'],contains:['●','Contient'],trace:['▲','Traces possibles'],absent:['—','Non déclaré']}[s];return `<td class="cc-al-${s}" title="${v[1]}"><span aria-hidden="true">${v[0]}</span><span class="cc-al-sr">${v[1]}</span></td>`;}).join('')}</tr>`;}).join('');
+    panel.querySelector('tbody').innerHTML=list.map(p=>{const d=ccAllergenData(p);return `<tr><th scope="row">${safe(p.name)}</th>${ccAllergens.map(([k])=>{const s=!d.verified?'unknown':d.a.includes(k)?'contains':d.t.includes(k)?'trace':'absent';const v={unknown:['?','À vérifier'],contains:['●','Contient'],trace:['▲','Traces possibles'],absent:['—','Non déclaré']}[s];return `<td class="cc-al-${s}${ccAlSel.has(k) ? ' cc-al-highlight' : ''}" title="${v[1]}"><span aria-hidden="true">${v[0]}</span><span class="cc-al-sr">${v[1]}</span></td>`;}).join('')}</tr>`;}).join('');
   }
   panel.addEventListener('change',e=>{if(e.target.type==='checkbox'){e.target.checked?selected.add(e.target.value):selected.delete(e.target.value);draw();}});
   input.addEventListener('input',draw);
@@ -86,14 +121,18 @@ function ccMountAllergens(root) {
 const ccAlSel = new Set();
 function ccAlIsActive() { return ccAlSel.size > 0; }
 function ccAlPass(p) {
-  if (!ccAlSel.size) return true;
+  return ccAlMatches(p, ccAlSel);
+}
+function ccAlMatches(p, selection) {
+  if (!selection.size) return true;
+  if (p.cat === 'menus') return false;
   const d = ccAllergenData(p);
-  return d.verified && [...ccAlSel].every(k => !d.a.includes(k) && !d.t.includes(k));
+  return d.verified && [...selection].every(k => !d.a.includes(k) && !d.t.includes(k));
 }
 function ccAlLabel(k) { const x = ccAllergens.find(a => a[0] === k); return x ? x[1] : k; }
 function ccAlNames() { return [...ccAlSel].map(ccAlLabel); }
 function ccAlEmoji(k) { const x = ccAllergens.find(a => a[0] === k); return x ? x[2] : ''; }
-function ccAlSetNote(hidden, unknown) {
+function ccAlSetNote(showMenus) {
   let note = document.getElementById('ccAlNote');
   if (!ccAlSel.size) { if (note) note.remove(); return; }
   if (!note) {
@@ -114,9 +153,10 @@ function ccAlSetNote(hidden, unknown) {
       if (next) next.focus();
     });
   }
-  note.innerHTML = `<p class="cc-alf-live-title">Filtre allergènes actif · sans :</p>` +
+  note.innerHTML = `<p class="cc-alf-live-title">Allergènes à éviter</p>` +
     `<div class="cc-alf-tags">${[...ccAlSel].map(k => `<button type="button" class="cc-alf-tag" data-al="${k}" aria-label="Retirer ${ccAlLabel(k)} du filtre">${ccAlEmoji(k) ? `<span aria-hidden="true">${ccAlEmoji(k)}</span>` : ''}<span>${ccAlLabel(k)}</span><span class="cc-alf-tag-x" aria-hidden="true">✕</span></button>`).join('')}</div>` +
-    `<button type="button" class="cc-alf-note-reset"><span aria-hidden="true">✕</span><span>Retirer le filtre</span></button>`;
+    `<button type="button" class="cc-alf-note-reset"><span aria-hidden="true">✕</span><span>Retirer le filtre</span></button>` +
+    (showMenus ? ccMenuNotice() : '');
 }
 // Produits dont la fiche allergènes n'est pas vérifiée : jamais mélangés aux produits confirmés, dans une liste repliée.
 function ccAlSetUnknown(list) {
@@ -148,26 +188,34 @@ function ccAlMountFilter(opts) {
   panel.id = 'ccAlFilter';
   panel.className = 'cc-alf cc-alf-dialog';
   panel.setAttribute('aria-label', 'Filtre par allergènes');
-  panel.innerHTML = `<div class="cc-alf-head"><h2>Allergènes</h2><button type="button" class="cc-alf-close" aria-label="Fermer">×</button></div><p class="cc-alf-hint">Touchez les allergènes à éviter : les produits concernés disparaissent de la carte.</p>
+  panel.innerHTML = `<div class="cc-alf-head"><h2>Allergènes</h2><button type="button" class="cc-alf-close" aria-label="Fermer">×</button></div><p class="cc-alf-hint">Choisissez les allergènes à éviter. Le filtre exclut aussi les traces possibles. Les menus restent visibles à part, hors filtre.</p>
     <div class="cc-alf-grid">${ccAllergens.map(([k, l, e]) => `<button type="button" class="cc-alf-chip" data-al="${k}" aria-pressed="false"><span class="cc-alf-emoji" aria-hidden="true">${e}</span><span class="cc-alf-name">${l}</span><span class="cc-alf-mark" aria-hidden="true">✕</span></button>`).join('')}</div>
     <p class="cc-alf-summary" role="status" aria-live="polite"></p>
     <div class="cc-alf-actions"><button type="button" class="cc-alf-go">Voir les produits</button><button type="button" class="cc-alf-reset">Réinitialiser</button><button type="button" class="cc-alf-table">Tableau complet →</button></div>
-    <p class="cc-alf-legal">En cas d’allergie, consultez notre équipe avant de consommer. Les produits dont la fiche n’est pas vérifiée sont masqués. L’absence déclarée ne garantit pas l’absence de contamination croisée ; les options et suppléments doivent être vérifiés séparément.</p>`;
+    <p class="cc-alf-legal">En cas d’allergie, consultez notre équipe avant de consommer. Les fiches non vérifiées sont exclues des résultats filtrés. Le filtre ne garantit pas l’absence de contamination croisée. Vérifiez les options et suppléments séparément.</p>`;
   document.body.append(panel);
   function sync() {
     const n = ccAlSel.size, open = panel.open;
     entry.classList.toggle('is-active', n > 0);
     entry.setAttribute('aria-expanded', String(open));
-    entry.setAttribute('aria-label', n ? 'Allergènes, ' + n + (n > 1 ? ' exclus' : ' exclu') : 'Allergènes');
+    entry.setAttribute('aria-label', n ? 'Allergènes, ' + n + (n > 1 ? ' sélectionnés' : ' sélectionné') : 'Allergènes');
     if (badge) { badge.hidden = !n; badge.textContent = n ? String(n) : ''; }
     panel.querySelectorAll('.cc-alf-chip').forEach(b => b.setAttribute('aria-pressed', String(ccAlSel.has(b.dataset.al))));
-    const all = [...menuItems, ...items, ...offers], ok = n ? all.filter(ccAlPass).length : all.length;
-    panel.querySelector('.cc-alf-summary').textContent = n ? `${ok} produit${ok > 1 ? 's' : ''} confirmé${ok > 1 ? 's' : ''} sans ${ccAlNames().join(', ')}, sur ${all.length}.` : '';
-    panel.querySelector('.cc-alf-go').textContent = n ? `Voir les produits (${ok})` : 'Voir les produits';
+    const all = [...items, ...offers];
+    const ok = n ? all.filter(ccAlPass).length : all.length;
+    const separate = menuItems.length ? ' Menus hors filtre (' + menuItems.length + ').' : '';
+    panel.querySelector('.cc-alf-summary').textContent = n
+      ? `${ok} produit${ok > 1 ? 's' : ''} sur ${all.length} selon les fiches vérifiées.${separate}`
+      : '';
+    panel.querySelector('.cc-alf-go').textContent = n ? 'Voir la carte' : 'Voir les produits';
     panel.querySelector('.cc-alf-reset').disabled = !n;
   }
   window.ccAlSync = sync;
-  window.ccAlChanged = () => { sync(); if (opts && opts.onChange) opts.onChange(); };
+  window.ccAlChanged = () => {
+    sync();
+    if (opts && opts.onChange) opts.onChange();
+    if (window.ccRefreshAllergens) window.ccRefreshAllergens();
+  };
   entry.addEventListener('click', () => { if (panel.open) panel.close(); else panel.showModal(); sync(); });
   panel.addEventListener('close', sync);
   panel.addEventListener('click', e => { if (e.target === panel) panel.close(); });
