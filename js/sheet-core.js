@@ -84,8 +84,6 @@
       if (!id || !cat || !name || seen.has(id)) { skipped++; continue; }
       seen.add(id);
       const desc = text(r.desc);
-      // cat = boutique : produit de « La Boutique » (ni catégorie, ni recherche) ; colonnes name, desc, price, img
-      if (cat === 'boutique') { out.shop.push({ fr: name, desc, detail: text(r.detail), price: text(r.price), img: cleanUrl(r.img) }); continue; }
       const p = {
         id, cat, name,
         price: text(r.price),
@@ -107,7 +105,16 @@
       if (isTrue(r.soldout)) p.soldout = true;   // colonne « soldout » = oui → produit épuisé (affiché estompé avec la pastille « Épuisé »)
       // colonne « featured » : oui/1/x = affiché dans « À découvrir » ; un nombre (1, 2, 3…) = position dans la bande (le plus petit d'abord)
       { const f = text(r.featured); if (/^[1-9]\d*$/.test(f)) { p.featured = true; p.featuredOrder = Number(f); } else if (isTrue(f)) p.featured = true; }
-      if (cat === 'offres') {
+      if (cat === 'boutique') {
+  p.fr = p.name;
+
+  if (!p.img) {
+    p.img = 'images/placeholder.svg';
+  }
+
+  out.shop.push(p);
+
+} else if (cat === 'offres') {
         p.badge = text(r.badge) || 'OFFRE';
         p.second = cleanUrl(r.second) || p.img;
         if (isTrue(r.official)) p.official = true;
