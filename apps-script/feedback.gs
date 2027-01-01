@@ -13,7 +13,12 @@ function doPost(e) {
   if (message.length < 3) return response_('invalid');
   if (p.type !== 'Suggestion' && p.type !== 'Réclamation') return response_('invalid');
   const name = clean_(p.name, 80);
-  const visit = clean_(p.visit, 80);
+
+if (!/[^\s\u200B-\u200F\u2060]/.test(name)) {
+  return response_('invalid');
+}
+
+const visit = clean_(p.visit, 80);
   const lock = LockService.getScriptLock();
   try {
     if (!lock.tryLock(5000)) return response_('busy');
