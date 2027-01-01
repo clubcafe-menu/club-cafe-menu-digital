@@ -28,7 +28,13 @@
 
   // ---------- application des données ----------
   const replace = (arr, next) => { arr.length = 0; Array.prototype.push.apply(arr, next); };
-  const snapshot = () => JSON.stringify({ cats, menuItems, offers, items });
+  const snapshot = () => JSON.stringify({
+  cats,
+  menuItems,
+  offers,
+  items,
+  shop: window.ccShopData || []
+});
 
   function apply(d) {
     replace(cats, d.cats);
