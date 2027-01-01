@@ -322,7 +322,7 @@ function renderProducts() {
   let globalFilter = window.ccReady && window.ccFilterMatch && ccFilter !== 'all';
   let matches = (p) => !q || q.split(/\s+/).every((w) => ccNormalize(p.name + ' ' + p.desc).includes(w));
   let grouped = !!q || globalFilter;
-  ccRenderSubs(!grouped && !(window.ccReady && ccOnlyFav), ccTabs);
+  ccRenderSubs(!grouped, ccTabs);
   let list = (
     grouped ? [...menuItems, ...items, ...offers].filter((p) => !globalFilter || window.ccFilterMatch(p)) : source
   ).filter(matches);
@@ -348,31 +348,7 @@ function renderProducts() {
   if (globalFilter) title.textContent = 'Résultats : ' + ccFilters.find((f) => f[0] === ccFilter)[1];
   if (q) title.textContent = 'Résultats de recherche' + ' · ' + list.length;
   else if (globalFilter) title.textContent += ' · ' + list.length;
-  let favPanel = document.getElementById('ccFavoritePanel');
-  if (window.ccReady && ccOnlyFav) {
-    if (!favPanel) {
-      favPanel = document.createElement('section');
-      favPanel.id = 'ccFavoritePanel';
-      title.before(favPanel);
-    }
-    let saved = ccAll.filter((p) => ccFav.has(p.id));
-    favPanel.innerHTML =
-      '<h2 class="sectiontitle">' +
-      'Mes favoris' +
-      '</h2>' +
-      (saved.length
-        ? ccGroups(saved)
-        : '<p class="empty cc-empty">' +
-          'Aucun favori enregistré. Touchez le cœur dans la fiche d’un produit pour le retrouver ici.' +
-          '</p><button class="cc-return" type="button">' +
-          'Retour à la carte' +
-          '</button>');
-    favPanel.querySelector('.cc-return')?.addEventListener('click', () => {
-      ccResetFilters(true);
-      renderProducts();
-    });
-    ccBindCards(favPanel);
-  } else favPanel?.remove();
+  ccRenderFavorites();
   products.classList.toggle('offers-grid', !grouped && selected === 'offres');
   products.innerHTML = list.length
     ? grouped
@@ -413,12 +389,23 @@ function ccGroups(list) {
     })
     .join('');
 }
-function ccResetFilters(closeFavorites = false) {
+function ccRenderFavorites() {
+  const panel = document.getElementById('ccFavoritePanel');
+  if (!panel) return;
+
+  const saved = ccAll.filter((p) => ccFav.has(p.id));
+  const visible = ccAlOn() ? saved.filter(ccAlPass) : saved;
+  const note = visible.length < saved.length
+    ? '<p class="club-page-note">Certains favoris sont masqués par le filtre Allergènes.</p>'
+    : '';
+  panel.innerHTML = saved.length
+    ? note + ccGroups(visible)
+    : '<p class="club-page-note">Aucun favori enregistré. Touchez le cœur dans la fiche d’un produit pour le retrouver ici.</p>';
+  ccBindCards(panel);
+}
+
+function ccResetFilters() {
   if (!window.ccReady) return;
-  if (closeFavorites) {
-    ccOnlyFav = false;
-    ccFavBtn.setAttribute('aria-pressed', 'false');
-  }
   if (window.ccFilterMatch) {
     ccFilter = 'all';
     ccSelect.value = 'all';
@@ -603,7 +590,7 @@ function ccGoHome() {
     cancelAnimationFrame(searchFrame);
     searchFrame = 0;
   }
-  ccResetFilters(true);
+  ccResetFilters();
   selected = 'menus';
   search.value = '';
   search.blur();
@@ -791,10 +778,11 @@ if (typeof ccAlMountFilter === 'function')
     page = document.getElementById('clubNavPage'),
     hb = document.getElementById('homeBtn'),
     mb = document.getElementById('menuBtn'),
+    fav = document.getElementById('ccNavFav'),
     ab = document.getElementById('aboutBtn');
   const motion = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   function active(btn) {
-    [hb, mb, ab].forEach((b) => {
+    [hb, mb, fav, ab].forEach((b) => {
       b.classList.toggle('active', b === btn);
       if (b === btn) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
@@ -827,6 +815,15 @@ if (typeof ccAlMountFilter === 'function')
     });
   }
   const back = '<button type="button" class="club-page-back">← Retour à la carte</button>';
+  fav.onclick = () => {
+    subFromInfo = false;
+    openPage(
+      back + '<h1 class="club-page-title">Mes favoris</h1>' +
+        '<div id="ccFavoritePanel"></div>',
+      fav,
+    );
+    ccRenderFavorites();
+  };
   // « Accueil » : retour complet au tout début, depuis n'importe quelle page (fiche produit, catégorie, recherche, favoris, infos…)
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const toStart = () => {
@@ -981,15 +978,9 @@ let ccFav = new Set();
 try {
   ccFav = new Set(JSON.parse(localStorage.getItem('cc-favorites') || '[]'));
 } catch {}
-let ccOnlyFav = false;
 const ccTools = document.createElement('div');
 ccTools.className = 'cc-tools';
 document.getElementById('chips').after(ccTools);
-const ccFavBtn = document.createElement('button');
-ccFavBtn.textContent = '♡ Favoris';
-ccFavBtn.setAttribute('aria-pressed', 'false');
-document.querySelector('.brand-header').prepend(ccFavBtn);
-ccFavBtn.classList.add('cc-header-action', 'cc-header-fav');
 ccDetailSteps.push((html, p) =>
   html.replace(
     '<span class="outline" aria-hidden="true">♡</span>',
@@ -1007,14 +998,9 @@ document.addEventListener('click', (e) => {
   document.querySelectorAll('[data-fav="' + id + '"]').forEach((x) => {
     x.setAttribute('aria-pressed', ccFav.has(id));
   });
-  if (ccOnlyFav) renderProducts();
+  ccRenderFavorites();
 });
 window.ccReady = true;
-ccFavBtn.onclick = () => {
-  ccOnlyFav = !ccOnlyFav;
-  ccFavBtn.setAttribute('aria-pressed', ccOnlyFav);
-  renderProducts();
-};
 showItem(current);
 
 let ccFilter = 'all';
@@ -1349,7 +1335,6 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     al: () => !!document.querySelector('dialog.cc-alf-dialog[open]'),
     fb: () => !!document.querySelector('dialog.cc-fb-dialog[open]'),
     wl: () => !!document.querySelector('dialog.cc-welcome-dialog[open]'),
-    fav: () => ccOnlyFav && !home.classList.contains('nav-page-open'),
   };
   const shut = {
     detail: () => closeDetail(),
@@ -1359,11 +1344,8 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
     al: () => document.querySelector('dialog.cc-alf-dialog[open]')?.close(),
     fb: () => document.querySelector('dialog.cc-fb-dialog[open]')?.close(),
     wl: () => document.querySelector('dialog.cc-welcome-dialog[open]')?.close(),
-    fav: () => {
-      if (ccOnlyFav) ccFavBtn.click();
-    },
   };
-  const was = { detail: false, page: false, dialog: false, shop: false, fav: false, al: false, fb: false, wl: false };
+  const was = { detail: false, page: false, dialog: false, shop: false, al: false, fb: false, wl: false };
   function sync(type) {
     const now = is[type]();
     if (now === was[type]) return;
@@ -1399,8 +1381,6 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   new MutationObserver(() => sync('page')).observe(home, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(() => sync('dialog')).observe(ccDialog, { attributes: true, attributeFilter: ['open'] });
   ccDialog.addEventListener('close', () => sync('dialog'));
-  new MutationObserver(() => sync('fav')).observe(ccFavBtn, { attributes: true, attributeFilter: ['aria-pressed'] });
-  new MutationObserver(() => sync('fav')).observe(home, { attributes: true, attributeFilter: ['class'] });
   // Panneau « Allergènes » (bouton de la barre du bas) : même historique que les autres boîtes
   const alDlg = document.getElementById('ccAlFilter');
   if (alDlg) {
@@ -1585,47 +1565,6 @@ if (current) showItem(current, document.getElementById('mobileDetail').classList
   };
   if (window.ccShopData) useShop(window.ccShopData);
   draw();
-})();
-(() => {
-  const nav = document.querySelector('.home .nav'),
-    fav = document.getElementById('ccNavFav'),
-    home = document.querySelector('.home'),
-    hb = document.getElementById('homeBtn'),
-    mb = document.getElementById('menuBtn'),
-    ab = document.getElementById('aboutBtn');
-  function sync() {
-    const page = home.classList.contains('nav-page-open');
-    const on = !page && ccOnlyFav;
-    fav.classList.toggle('active', on);
-    if (on) {
-      hb.classList.remove('active');
-      hb.removeAttribute('aria-current');
-      fav.setAttribute('aria-current', 'page');
-    } else {
-      fav.removeAttribute('aria-current');
-      if (!page) {
-        hb.classList.add('active');
-        hb.setAttribute('aria-current', 'page');
-      }
-    }
-    const label = 'Favoris';
-    if (fav.querySelector('span').textContent !== label) fav.querySelector('span').textContent = label;
-  }
-  fav.onclick = () => {
-    if (home.classList.contains('nav-page-open')) document.querySelector('.club-page-back')?.click();
-    if (!ccOnlyFav) ccFavBtn.click();
-    sync();
-    document
-      .getElementById('ccFavoritePanel')
-      ?.scrollIntoView({
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'start',
-      });
-  };
-  new MutationObserver(sync).observe(ccFavBtn, { attributes: true, attributeFilter: ['aria-pressed'] });
-  new MutationObserver(sync).observe(home, { attributes: true, attributeFilter: ['class'] });
-  nav.addEventListener('click', () => queueMicrotask(sync));
-  sync();
 })();
 
 /* Copie des images sur l'appareil : quelques secondes après le chargement, on demande au service worker de télécharger
