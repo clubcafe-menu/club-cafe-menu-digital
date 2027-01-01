@@ -2345,7 +2345,7 @@ body {
   display: block;
 }
 
-.home.nav-page-open > :not(.brand-header):not(.nav):not(#clubNavPage) {
+.home.nav-page-open > :not(.brand-header):not(.nav):not(#clubNavPage):not(#ccInstall) {
   display: none !important;
 }
 
