@@ -265,8 +265,8 @@ function ccScrollToList() {
   const chipsBar = document.getElementById('chips');
   const subBar = document.getElementById('ccSubcats');
   const stuck = (chipsBar ? chipsBar.offsetHeight : 0) + (subBar && !subBar.hidden ? subBar.offsetHeight + 8 : 0);
-  const offset = stuck + 16;
-  const target = document.getElementById('ccAlNote') || products;
+  const offset = stuck + (subBar && !subBar.hidden ? 6 : 82);
+  const target = document.getElementById('listTitle');
   const top = window.scrollY + target.getBoundingClientRect().top - offset;
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   ccBarKeepUntil = Date.now() + 1400;
